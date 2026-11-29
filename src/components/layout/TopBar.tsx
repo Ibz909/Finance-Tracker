@@ -1,6 +1,6 @@
 import { Menu, Plus } from 'lucide-react';
 import { useMatches } from 'react-router';
-import { routeUsesReportingMonth } from '../../app/routeHandle';
+import { routeOffersAddTransaction, routeUsesReportingMonth } from '../../app/routeHandle';
 import { useTransactionDialog } from '../../hooks/useTransactionDialog';
 import { Button } from '../ui/Button';
 import { DemoDataToggle } from './DemoDataToggle';
@@ -16,7 +16,9 @@ interface TopBarProps {
 
 export function TopBar({ title, isMenuOpen, onOpenMenu }: TopBarProps) {
   const { openAddTransaction } = useTransactionDialog();
-  const showMonthPicker = routeUsesReportingMonth(useMatches());
+  const matches = useMatches();
+  const showMonthPicker = routeUsesReportingMonth(matches);
+  const showAddTransaction = routeOffersAddTransaction(matches);
 
   return (
     <header className="sticky top-0 z-10 flex min-h-16 flex-wrap items-center gap-x-1 border-b border-border bg-background px-2 py-2.5 sm:px-6 lg:px-8 xl:flex-nowrap">
@@ -48,11 +50,13 @@ export function TopBar({ title, isMenuOpen, onOpenMenu }: TopBarProps) {
         <div className="hidden min-[400px]:block">
           <ThemeToggle />
         </div>
-        <Button onClick={openAddTransaction} className="ml-1 px-3 sm:px-4">
-          <Plus aria-hidden="true" className="size-5" />
-          {/* Visually hidden on phones, but always the button's accessible name. */}
-          <span className="sr-only md:not-sr-only">Add transaction</span>
-        </Button>
+        {showAddTransaction && (
+          <Button onClick={openAddTransaction} className="ml-1 px-3 sm:px-4">
+            <Plus aria-hidden="true" className="size-5" />
+            {/* Visually hidden on phones, but always the button's accessible name. */}
+            <span className="sr-only md:not-sr-only">Add transaction</span>
+          </Button>
+        )}
       </div>
     </header>
   );
