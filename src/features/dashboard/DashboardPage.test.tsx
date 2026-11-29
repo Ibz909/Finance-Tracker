@@ -167,6 +167,20 @@ describe('Dashboard', () => {
     expect(screen.getByRole('dialog', { name: 'Edit transaction' })).toBeInTheDocument();
   });
 
+  it('puts this month first and the longer-term cash flow last', () => {
+    renderRoute('/', { repository: seeded(...sample) });
+
+    const sections = within(screen.getByRole('main'))
+      .getAllByRole('heading', { level: 2 })
+      .map((h) => h.textContent);
+    expect(sections.slice(-4)).toEqual([
+      'Monthly budget',
+      'Recent activity',
+      'Savings goals',
+      'Cash flow',
+    ]);
+  });
+
   it('charts cash flow from real history, over a range the user picks', async () => {
     const { user } = renderRoute('/', { repository: seeded(...sample) });
     const chart = region('Cash flow');
