@@ -93,7 +93,7 @@ export function RecurringPage() {
               Regular income and bills, on a calendar. Each payment is added to your transactions on
               its due date, the next time you open the app.
             </p>
-            <Button variant="secondary" onClick={openAdd}>
+            <Button onClick={openAdd}>
               <Plus aria-hidden="true" className="size-5" />
               Add recurring transaction
             </Button>
