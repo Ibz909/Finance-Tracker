@@ -65,16 +65,18 @@ export function DashboardPage() {
     );
   }
 
-  // One answer first, then the trend beside what's left to spend, then detail.
+  // This month first: the answer, what's left to spend beside what just
+  // happened, then savings. The longer-term trend comes last; Analytics has more.
+  // The budget leads in the source too, so phones and keyboards meet it first.
   return (
     <div className="space-y-8">
       <OverviewSummary summary={summary} month={month} isCurrentMonth={month === currentMonth} />
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <CashFlowPanel transactions={transactions} month={month} />
+      <div className="grid gap-x-8 gap-y-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-start">
         <MonthlyBudgetPanel budgets={budgets} transactions={transactions} month={month} />
+        <RecentTransactions transactions={recent} month={month} />
       </div>
-      <RecentTransactions transactions={recent} month={month} />
       <SavingsOverview goals={savingsGoals} contributions={goalContributions} today={today} />
+      <CashFlowPanel transactions={transactions} month={month} />
     </div>
   );
 }
