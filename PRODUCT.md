@@ -32,7 +32,7 @@ All four of these are confirmed points of difference that later work must protec
 - **Recurring catch-up.** Recurring payments are added on their due dates the next time the app is opened, including any that fell due while it was closed. The user is told what was added.
 - **Bank data via CSV.** Users may import transactions exported from spreadsheets or banks. Imports are validated row by row and previewed before saving, with duplicates skipped.
 - **Demo data.** A top-bar switch (Demo data: Off/On) loads six months of clearly labelled fictional data: transactions, budgets, recurring schedules (one paused) and savings goals. It starts off for every visitor, and turning it off removes only demo records.
-- **Live site.** https://ibz909.github.io/Finance-Tracker/ (GitHub Pages). It deploys automatically after CI passes on `main`. The source is a public GitHub repository.
+- **Live site.** https://ibz909.github.io/PencePlot/ (GitHub Pages). It deploys automatically after CI passes on `main`. The source is a public GitHub repository.
 
 ## Capabilities and Constraints
 
@@ -77,7 +77,7 @@ All four of these are confirmed points of difference that later work must protec
 
 ## Evidence on Hand
 
-- **Live app:** https://ibz909.github.io/Finance-Tracker/
+- **Live app:** https://ibz909.github.io/PencePlot/
 - **Screenshots** of the fictional demo data: `docs/screenshots/dashboard-light.jpg`, `analytics-dark.jpg`, `budgets-mobile.jpg`
 - **Quality evidence:**
   - a test suite of 690+ tests, including axe-core accessibility checks on every page and a theme contrast test

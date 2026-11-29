@@ -2,14 +2,14 @@
 
 **Your money, in focus.**
 
-[![CI](https://github.com/Ibz909/Finance-Tracker/actions/workflows/ci.yml/badge.svg)](https://github.com/Ibz909/Finance-Tracker/actions/workflows/ci.yml)
-[![Deploy](https://github.com/Ibz909/Finance-Tracker/actions/workflows/deploy.yml/badge.svg)](https://github.com/Ibz909/Finance-Tracker/actions/workflows/deploy.yml)
+[![CI](https://github.com/Ibz909/PencePlot/actions/workflows/ci.yml/badge.svg)](https://github.com/Ibz909/PencePlot/actions/workflows/ci.yml)
+[![Deploy](https://github.com/Ibz909/PencePlot/actions/workflows/deploy.yml/badge.svg)](https://github.com/Ibz909/PencePlot/actions/workflows/deploy.yml)
 
 PencePlot is a personal finance tracker for recording income and spending in GBP, setting budgets, saving towards goals and seeing where your money goes. Built with React, TypeScript and Tailwind CSS.
 
 **Everything stays in your browser:** there is no server, no account and no tracking.
 
-### [Try it live →](https://ibz909.github.io/Finance-Tracker/)
+### [Try it live →](https://ibz909.github.io/PencePlot/)
 
 Turn on **Demo data** in the top bar to explore with six months of fictional data, then turn it off to start with your own.
 
@@ -56,8 +56,8 @@ Turn on **Demo data** in the top bar to explore with six months of fictional dat
 You'll need [Node.js](https://nodejs.org/) 20.19+ or 22.12+ (the repo's `.nvmrc` uses 22) and npm.
 
 ```bash
-git clone https://github.com/Ibz909/Finance-Tracker.git
-cd Finance-Tracker
+git clone https://github.com/Ibz909/PencePlot.git
+cd PencePlot
 npm ci
 npm run dev
 ```
