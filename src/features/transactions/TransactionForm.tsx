@@ -5,13 +5,19 @@ import { Button } from '../../components/ui/Button';
 import { FormField } from '../../components/ui/FormField';
 import { CONTROL_CLASS, fieldA11yProps } from '../../components/ui/formControl';
 import { getCategoriesByType, isCategoryForType } from '../../constants/categories';
+import { useClock } from '../../hooks/useAppData';
+import { useRecurringActions } from '../../hooks/useRecurringActions';
 import { useToast } from '../../hooks/useToast';
 import { useTransactionActions } from '../../hooks/useTransactionActions';
-import type { Transaction, TransactionDraft } from '../../models/transaction';
+import { FREQUENCIES } from '../../models/recurring';
+import type { Transaction } from '../../models/transaction';
 import { DESCRIPTION_MAX_LENGTH, NOTES_MAX_LENGTH } from '../../models/transaction';
 import { todayIsoDate } from '../../utils/dates';
-import type { TransactionFormValues } from './transactionFormSchema';
-import { emptyFormValues, toFormValues, transactionFormSchema } from './transactionFormSchema';
+import { earliestStartDate, MAX_BACKDATE_MONTHS } from '../recurring/recurringCommands';
+import { FREQUENCY_LABELS } from '../recurring/schedule';
+import type { TransactionEntry, TransactionEntryValues } from './transactionEntrySchema';
+import { toEntryValues, transactionEntrySchema } from './transactionEntrySchema';
+import { emptyFormValues, toFormValues } from './transactionFormSchema';
 
 interface TransactionFormProps {
   /** The transaction being edited; omit to add a new one. */
@@ -24,9 +30,20 @@ const TYPE_OPTIONS = [
   { value: 'income', label: 'Income', icon: ArrowDownLeft },
 ] as const;
 
+/** Stored field names whose errors show on a differently named form field. */
+const FORM_FIELD_FOR: Partial<Record<string, keyof TransactionEntryValues>> = {
+  amountPence: 'amount',
+  startDate: 'date',
+};
+
+const START_HINT = `Up to ${String(MAX_BACKDATE_MONTHS)} months ago. Past payments are added straight away.`;
+const END_HINT = 'Leave blank to repeat until you stop it.';
+
 export function TransactionForm({ transaction, onDone }: TransactionFormProps) {
   const { addTransaction, updateTransaction } = useTransactionActions();
+  const { addSchedule } = useRecurringActions();
   const { showToast } = useToast();
+  const today = todayIsoDate(useClock()());
 
   const {
     register,
@@ -36,24 +53,37 @@ export function TransactionForm({ transaction, onDone }: TransactionFormProps) {
     setValue,
     setError,
     formState: { errors },
-  } = useForm<TransactionFormValues, unknown, TransactionDraft>({
-    resolver: zodResolver(transactionFormSchema),
-    defaultValues: transaction ? toFormValues(transaction) : emptyFormValues(todayIsoDate()),
+  } = useForm<TransactionEntryValues, unknown, TransactionEntry>({
+    resolver: zodResolver(transactionEntrySchema),
+    defaultValues: toEntryValues(transaction ? toFormValues(transaction) : emptyFormValues(today)),
   });
 
   const type = useWatch({ control, name: 'type' });
+  // Only a new entry can repeat: an existing transaction stays a single record.
+  const repeats = useWatch({ control, name: 'repeats' }) && !transaction;
 
-  function onSubmit(draft: TransactionDraft) {
-    const result = transaction ? updateTransaction(transaction.id, draft) : addTransaction(draft);
+  function onSubmit(entry: TransactionEntry) {
+    const result =
+      entry.kind === 'recurring'
+        ? addSchedule(entry.draft)
+        : transaction
+          ? updateTransaction(transaction.id, entry.draft)
+          : addTransaction(entry.draft);
     if (!result.ok) {
-      // Defence in depth: the form schema should already have caught this.
+      // Mostly defence in depth; a first payment too long ago is only caught here.
       for (const [field, messages] of Object.entries(result.fieldErrors)) {
-        const name = (field === 'amountPence' ? 'amount' : field) as keyof TransactionFormValues;
+        const name = FORM_FIELD_FOR[field] ?? (field as keyof TransactionEntryValues);
         setError(name, { message: messages?.[0] ?? 'Check this field' });
       }
       return;
     }
-    showToast(transaction ? 'Transaction updated' : 'Transaction added');
+    showToast(
+      entry.kind === 'recurring'
+        ? 'Recurring transaction added'
+        : transaction
+          ? 'Transaction updated'
+          : 'Transaction added',
+    );
     onDone();
   }
 
@@ -72,7 +102,7 @@ export function TransactionForm({ transaction, onDone }: TransactionFormProps) {
                 value={value}
                 className="sr-only"
                 {...register('type', {
-                  onChange: (event: { target: { value: TransactionFormValues['type'] } }) => {
+                  onChange: (event: { target: { value: TransactionEntryValues['type'] } }) => {
                     // A salary can't be an expense: clear a category that no longer fits.
                     if (!isCategoryForType(getValues('categoryId'), event.target.value)) {
                       setValue('categoryId', '');
@@ -139,14 +169,85 @@ export function TransactionForm({ transaction, onDone }: TransactionFormProps) {
         />
       </FormField>
 
-      <FormField id="transaction-date" label="Date" error={errors.date?.message}>
-        <input
-          type="date"
-          className={CONTROL_CLASS}
-          {...fieldA11yProps('transaction-date', errors.date?.message)}
-          {...register('date')}
-        />
-      </FormField>
+      {!transaction && (
+        <label className="flex cursor-pointer items-start justify-between gap-4 rounded-md border border-border px-3 py-3 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent">
+          <span>
+            <span id="transaction-repeats-label" className="block text-sm font-medium">
+              Make this recurring
+            </span>
+            <span id="transaction-repeats-hint" className="block text-sm text-muted-foreground">
+              It repeats automatically and appears on Recurring.
+            </span>
+          </span>
+          <input
+            type="checkbox"
+            role="switch"
+            aria-labelledby="transaction-repeats-label"
+            aria-describedby="transaction-repeats-hint"
+            className="peer sr-only"
+            {...register('repeats')}
+          />
+          {/* The track and thumb only draw the native switch's state. */}
+          <span
+            aria-hidden="true"
+            className="relative mt-0.5 h-6 w-10 shrink-0 rounded-full border border-input-border bg-muted transition-colors duration-150 peer-checked:border-accent-fill peer-checked:bg-accent-fill after:absolute after:top-0.5 after:left-0.5 after:size-4 after:rounded-full after:bg-muted-foreground after:transition-transform after:duration-150 peer-checked:after:translate-x-4 peer-checked:after:bg-accent-fill-foreground"
+          />
+        </label>
+      )}
+
+      {repeats && (
+        <FormField id="transaction-frequency" label="Repeats" error={errors.frequency?.message}>
+          <select
+            className={CONTROL_CLASS}
+            {...fieldA11yProps('transaction-frequency', errors.frequency?.message)}
+            {...register('frequency')}
+          >
+            {FREQUENCIES.map((frequency) => (
+              <option key={frequency} value={frequency}>
+                {FREQUENCY_LABELS[frequency]}
+              </option>
+            ))}
+          </select>
+        </FormField>
+      )}
+
+      <div className={repeats ? 'grid gap-5 sm:grid-cols-2' : undefined}>
+        <FormField
+          id="transaction-date"
+          label={repeats ? 'First payment' : 'Date'}
+          hint={repeats ? START_HINT : undefined}
+          error={errors.date?.message}
+        >
+          <input
+            type="date"
+            min={repeats ? earliestStartDate(today) : undefined}
+            className={CONTROL_CLASS}
+            {...fieldA11yProps(
+              'transaction-date',
+              errors.date?.message,
+              repeats ? START_HINT : undefined,
+            )}
+            {...register('date')}
+          />
+        </FormField>
+
+        {repeats && (
+          <FormField
+            id="transaction-end"
+            label="Last payment"
+            optional
+            hint={END_HINT}
+            error={errors.endDate?.message}
+          >
+            <input
+              type="date"
+              className={CONTROL_CLASS}
+              {...fieldA11yProps('transaction-end', errors.endDate?.message, END_HINT)}
+              {...register('endDate')}
+            />
+          </FormField>
+        )}
+      </div>
 
       <FormField id="transaction-notes" label="Notes" optional error={errors.notes?.message}>
         <textarea
@@ -162,7 +263,9 @@ export function TransactionForm({ transaction, onDone }: TransactionFormProps) {
         <Button variant="secondary" onClick={onDone}>
           Cancel
         </Button>
-        <Button type="submit">{transaction ? 'Save changes' : 'Add transaction'}</Button>
+        <Button type="submit">
+          {transaction ? 'Save changes' : repeats ? 'Add recurring transaction' : 'Add transaction'}
+        </Button>
       </div>
     </form>
   );
