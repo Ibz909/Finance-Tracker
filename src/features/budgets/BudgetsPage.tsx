@@ -57,7 +57,7 @@ export function BudgetsPage() {
             <p className="text-sm text-muted-foreground">
               Spending against your limits in {formatMonthLabel(month)}.
             </p>
-            <Button variant="secondary" onClick={openAdd}>
+            <Button onClick={openAdd}>
               <Plus aria-hidden="true" className="size-5" />
               Add budget
             </Button>

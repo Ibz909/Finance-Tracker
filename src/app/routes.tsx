@@ -29,9 +29,13 @@ export function createRoutes(page: PageRoute): RouteObject[] {
         {
           index: true,
           ...page('dashboard'),
-          handle: { usesReportingMonth: true } satisfies RouteHandle,
+          handle: { usesReportingMonth: true, offersAddTransaction: true } satisfies RouteHandle,
         },
-        { path: 'transactions', ...page('transactions') },
+        {
+          path: 'transactions',
+          ...page('transactions'),
+          handle: { offersAddTransaction: true } satisfies RouteHandle,
+        },
         { path: 'recurring', ...page('recurring') },
         {
           path: 'budgets',

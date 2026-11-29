@@ -277,3 +277,4 @@ Rows are separated by hairlines, not boxed.
 - **Positive colour:** turquoise, approved, with no separate green.
 - **Light-mode values:** built as proposed, and checked by `src/styles/themeContrast.test.ts`.
 - **Brand:** PencePlot, "Your money, in focus." (see Brand identity).
+- **Add actions (2026-11-29, owner):** the top bar's "Add transaction" appears only on Overview and Transactions (route `handle.offersAddTransaction`). Every other page leads with its own filled add button ("Add budget", "Add recurring transaction", "Add savings goal"), so each view still has exactly one turquoise primary.
