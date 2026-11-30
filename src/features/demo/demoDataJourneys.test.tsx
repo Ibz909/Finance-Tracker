@@ -54,7 +54,7 @@ describe('Loading demo data', () => {
     expect(saved).toContainEqual(realTransaction);
     expect(saved.filter((t) => t.isDemo)).toHaveLength(DEMO_COUNT);
     expect(demoSection()).toHaveTextContent(
-      `${String(DEMO_COUNT)} demo transactions, ${String(DEMO_BUDGET_COUNT)} demo budgets and ${String(DEMO_GOAL_COUNT)} demo savings goals loaded.`,
+      `${String(DEMO_COUNT)} demo transactions, ${String(DEMO_BUDGET_COUNT)} demo budgets, ${String(DEMO_SCHEDULE_COUNT)} demo recurring items and ${String(DEMO_GOAL_COUNT)} demo savings goals loaded.`,
     );
     expect(repository.load().data.budgets).toHaveLength(DEMO_BUDGET_COUNT);
     expect(repository.load().data.savingsGoals).toHaveLength(DEMO_GOAL_COUNT);
@@ -143,7 +143,7 @@ describe('Clearing demo data', () => {
 
     const confirm = screen.getByRole('dialog', { name: 'Clear demo data?' });
     expect(confirm).toHaveAccessibleDescription(
-      `This removes ${String(DEMO_COUNT)} demo transactions, ${String(DEMO_BUDGET_COUNT)} demo budgets and ${String(DEMO_GOAL_COUNT)} demo savings goals. Your own data is not affected.`,
+      `This removes ${String(DEMO_COUNT)} demo transactions, ${String(DEMO_BUDGET_COUNT)} demo budgets, ${String(DEMO_SCHEDULE_COUNT)} demo recurring items and ${String(DEMO_GOAL_COUNT)} demo savings goals. Your own data is not affected.`,
     );
     await user.click(within(confirm).getByRole('button', { name: 'Cancel' }));
 
