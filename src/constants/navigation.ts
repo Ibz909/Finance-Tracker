@@ -31,6 +31,8 @@ export const NAV_ITEMS: readonly NavItem[] = [
 
 export const APP_NAME = 'PencePlot';
 export const APP_TAGLINE = 'Your money, in focus.';
+/** Where the source code lives, linked from Settings → About. */
+export const SOURCE_URL = 'https://github.com/Ibz909/PencePlot';
 /** The browser tab title's brand part; each page adds its own name in front. */
 export const APP_TITLE = `${APP_NAME} | Personal Finance`;
 
