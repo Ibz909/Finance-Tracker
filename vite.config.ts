@@ -4,7 +4,7 @@ import { defineConfig } from 'vitest/config';
 
 /**
  * The path the app is served from. "/" by default; the GitHub Pages deploy
- * sets BASE_PATH=/Finance-Tracker/ because the site lives in a sub-folder.
+ * sets BASE_PATH=/PencePlot/ because the site lives in a sub-folder.
  * A host serving from the domain root (Netlify, Vercel) needs nothing.
  */
 const base = process.env.BASE_PATH ?? '/';

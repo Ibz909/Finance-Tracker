@@ -37,7 +37,7 @@ export const routes = createRoutes(lazyPage);
 
 /**
  * React Router's basename for an app served from `baseUrl` (Vite's
- * BASE_URL): "/Finance-Tracker/" becomes "/Finance-Tracker", "/" stays "/".
+ * BASE_URL): "/PencePlot/" becomes "/PencePlot", "/" stays "/".
  */
 export function routerBasename(baseUrl: string): string {
   return baseUrl === '/' ? '/' : baseUrl.replace(/\/$/, '');
