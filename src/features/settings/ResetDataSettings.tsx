@@ -8,6 +8,7 @@ import { todayIsoDate } from '../../utils/dates';
 import { downloadTextFile, exportFileName } from '../importExport/download';
 import { transactionsToCsv } from '../importExport/transactionCsv';
 import { ResetDataDialog } from './ResetDataDialog';
+import { SettingRow, SettingsSection } from './SettingsLayout';
 
 export function ResetDataSettings() {
   const { transactions, budgets, recurringSchedules, savingsGoals } = useAppData();
@@ -21,39 +22,30 @@ export function ResetDataSettings() {
     transactions.length + budgets.length + recurringSchedules.length + savingsGoals.length > 0;
 
   return (
-    <section
-      id="reset-data"
-      aria-labelledby="reset-data-heading"
-      className="rounded-2xl border border-negative/30 bg-surface p-6 shadow-sm"
-    >
-      <div className="flex items-start gap-3">
-        <TriangleAlert aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-negative" />
-        <div>
-          <h2 id="reset-data-heading" className="text-base font-semibold">
-            Reset data
-          </h2>
-          <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-            Delete every transaction, budget, recurring transaction and savings goal from this
-            browser and start again. This can’t be undone, so export your transactions first if you
-            might want them back.
-          </p>
-        </div>
-      </div>
-      <div className="mt-5">
-        <Button
-          variant="danger"
-          disabled={!hasData}
-          onClick={() => {
-            setOpen(true);
-          }}
+    <>
+      <SettingsSection id="reset-data" title="Danger zone" icon={TriangleAlert} danger>
+        <SettingRow
+          title="Reset all data"
+          description="Delete every transaction, budget, recurring transaction and savings goal from this browser. This can’t be undone, so export your transactions first if you might want them back."
+          detail={
+            !hasData && (
+              <p className="mt-2 text-sm text-muted-foreground">There’s no data to reset.</p>
+            )
+          }
         >
-          Reset all data
-        </Button>
-        {!hasData && (
-          <p className="mt-2 text-sm text-muted-foreground">There’s no data to reset.</p>
-        )}
-      </div>
-
+          {/* Outlined here; the filled red button is the final step, in the dialog. */}
+          <Button
+            variant="secondary"
+            className="border-negative/60 text-negative hover:bg-negative/10"
+            disabled={!hasData}
+            onClick={() => {
+              setOpen(true);
+            }}
+          >
+            Reset all data
+          </Button>
+        </SettingRow>
+      </SettingsSection>
       <ResetDataDialog
         open={open}
         onCancel={() => {
@@ -70,6 +62,6 @@ export function ResetDataSettings() {
           void navigate('/');
         }}
       />
-    </section>
+    </>
   );
 }
