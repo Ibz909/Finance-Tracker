@@ -12,7 +12,7 @@ import { formatPence } from '../../utils/money';
 import type { ContributionDialogState } from './ContributionDialog';
 import { ContributionDialog } from './ContributionDialog';
 import { DeleteGoalDialog } from './DeleteGoalDialog';
-import { GoalCard } from './GoalCard';
+import { GoalRow } from './GoalRow';
 import type { GoalDialogState } from './GoalFormDialog';
 import { GoalFormDialog } from './GoalFormDialog';
 import { contributionsFor, getAllGoalProgress } from './goalProgress';
@@ -66,9 +66,9 @@ export function SavingsGoalsPage() {
               Add savings goal
             </Button>
           </div>
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <ul className="divide-y divide-border border-y border-border">
             {progress.map((p) => (
-              <GoalCard
+              <GoalRow
                 key={p.goal.id}
                 progress={p}
                 history={contributionsFor(goalContributions, p.goal.id)}
@@ -82,7 +82,7 @@ export function SavingsGoalsPage() {
                 onDeleteContribution={setPendingEntry}
               />
             ))}
-          </div>
+          </ul>
         </div>
       )}
 

@@ -17,7 +17,7 @@ function seeded(goals: SavingsGoal[], contributions: GoalContribution[] = []) {
   });
 }
 
-const card = (name: string) => within(screen.getByRole('region', { name }));
+const row = (name: string) => within(screen.getByRole('region', { name }));
 
 async function contribute(user: UserEvent, button: string, dialogName: string, amount: string) {
   await user.click(screen.getByRole('button', { name: button }));
@@ -43,9 +43,9 @@ describe('Savings goals page', () => {
 
     // Nov, Dec, Jan, Feb, Mar: £1,200 / 5 = £240.
     expect(
-      card('Holiday').getByText('Save £240.00 a month to reach it by March 2027.'),
+      row('Holiday').getByText('Save £240.00 a month to reach it by March 2027.'),
     ).toBeVisible();
-    expect(card('Holiday').getByText('In progress')).toBeVisible();
+    expect(row('Holiday').getByText('In progress')).toBeVisible();
     expect(repository.saved?.savingsGoals).toHaveLength(1);
   });
 
@@ -69,13 +69,13 @@ describe('Savings goals page', () => {
     });
 
     await contribute(user, 'Add money to Holiday', 'Add money to Holiday', '300');
-    expect(card('Holiday').getByText('£300.00')).toBeVisible();
-    expect(card('Holiday').getByText('£900.00 to go')).toBeVisible();
-    expect(card('Holiday').getByRole('progressbar')).toHaveAttribute('aria-valuetext', '25% saved');
-    expect(card('Holiday').getByText(/Save £180.00 a month/)).toBeVisible();
+    expect(row('Holiday').getByText('£300.00')).toBeVisible();
+    expect(row('Holiday').getByText('£900.00 to go')).toBeVisible();
+    expect(row('Holiday').getByRole('progressbar')).toHaveAttribute('aria-valuetext', '25% saved');
+    expect(row('Holiday').getByText(/Save £180.00 a month/)).toBeVisible();
 
     await contribute(user, 'Withdraw from Holiday', 'Withdraw from Holiday', '50');
-    expect(card('Holiday').getByText('£250.00')).toBeVisible();
+    expect(row('Holiday').getByText('£250.00')).toBeVisible();
     expect(
       screen.getByText((_, el) => el?.textContent === '£250.00 saved across 1 goal.', {
         selector: 'p',
@@ -114,9 +114,9 @@ describe('Savings goals page', () => {
       ),
     });
 
-    expect(card('Laptop').getByText('Goal reached')).toBeVisible();
-    expect(card('Laptop').getByText('Target reached')).toBeVisible();
-    expect(card('Festival').getByText('Target date passed')).toBeVisible();
+    expect(row('Laptop').getByText('Goal reached')).toBeVisible();
+    expect(row('Laptop').getByText('Target reached')).toBeVisible();
+    expect(row('Festival').getByText('Target date passed')).toBeVisible();
   });
 
   it('keeps history consistent when deleting entries', async () => {
@@ -130,32 +130,51 @@ describe('Savings goals page', () => {
       repository: seeded([makeGoal({ id: 'g', name: 'Car' })], [deposit, withdrawal]),
     });
 
-    await user.click(card('Car').getByText('History (2)'));
+    await user.click(row('Car').getByText('History (2)'));
     await user.click(
       screen.getByRole('button', { name: 'Delete deposit of £100.00 on 1 Oct 2026' }),
     );
     await user.click(screen.getByRole('button', { name: 'Delete entry' }));
     expect(screen.getByText(/money has been withdrawn/)).toBeVisible();
-    expect(card('Car').getByText('History (2)')).toBeVisible();
+    expect(row('Car').getByText('History (2)')).toBeVisible();
 
     await user.click(
       screen.getByRole('button', { name: 'Delete withdrawal of £60.00 on 1 Nov 2026' }),
     );
     await user.click(screen.getByRole('button', { name: 'Delete entry' }));
-    expect(card('Car').getByText('History (1)')).toBeVisible();
-    expect(card('Car').getByText('£100.00')).toBeVisible();
+    expect(row('Car').getByText('History (1)')).toBeVisible();
+    expect(row('Car').getByText('£100.00')).toBeVisible();
   });
 
   it('deletes a goal and its history after confirmation', async () => {
     const repository = seeded([makeGoal({ id: 'g', name: 'Car' })], [makeContribution('g')]);
     const { user } = renderRoute('/savings', { repository });
 
-    await user.click(screen.getByRole('button', { name: 'Delete Car' }));
+    await user.click(screen.getByRole('button', { name: 'Actions for Car' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Delete' }));
     await user.click(screen.getByRole('button', { name: 'Delete goal' }));
 
     expect(repository.saved?.savingsGoals).toEqual([]);
     expect(repository.saved?.goalContributions).toEqual([]);
     expect(screen.getByRole('heading', { name: 'No savings goals yet' })).toBeVisible();
+  });
+});
+
+describe('Savings goals layout', () => {
+  it('lists goals as rows with Edit and Delete in each row menu', async () => {
+    const { user } = renderRoute('/savings', {
+      repository: seeded([makeGoal({ name: 'Holiday', isDemo: true }), makeGoal({ name: 'Car' })]),
+    });
+
+    expect(
+      screen.getAllByRole('region').map((r) => r.getAttribute('aria-labelledby')),
+    ).toHaveLength(2);
+    expect(row('Holiday').getByText('· Demo')).toBeVisible();
+    expect(row('Car').queryByText('· Demo')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Actions for Holiday' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Edit' }));
+    expect(screen.getByRole('dialog', { name: 'Edit Holiday' })).toBeVisible();
   });
 });
 
