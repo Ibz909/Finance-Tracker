@@ -74,3 +74,92 @@ describe('transactionDraftSchema', () => {
     });
   });
 });
+
+describe('refunds, transfers and merchant (schema v5)', () => {
+  const base = {
+    amountPence: 1_000,
+    description: 'Thing',
+    date: '2026-11-01',
+  };
+
+  it('accepts a refund as money in under an expense category', () => {
+    expect(
+      transactionDraftSchema.safeParse({
+        ...base,
+        type: 'income',
+        kind: 'refund',
+        categoryId: 'shopping',
+      }).success,
+    ).toBe(true);
+  });
+
+  it('rejects a refund that is money out, or filed under an income category', () => {
+    const out = transactionDraftSchema.safeParse({
+      ...base,
+      type: 'expense',
+      kind: 'refund',
+      categoryId: 'shopping',
+    });
+    expect(out.error?.issues.map((i) => i.message)).toContain('A refund is money coming in');
+    const wrongCategory = transactionDraftSchema.safeParse({
+      ...base,
+      type: 'income',
+      kind: 'refund',
+      categoryId: 'salary',
+    });
+    expect(wrongCategory.error?.issues.map((i) => i.message)).toContain(
+      'Choose the spending category this refund is for',
+    );
+  });
+
+  it('requires the Transfer category for transfers, and only for transfers', () => {
+    for (const type of ['income', 'expense'] as const) {
+      expect(
+        transactionDraftSchema.safeParse({
+          ...base,
+          type,
+          kind: 'transfer',
+          categoryId: 'transfer',
+        }).success,
+      ).toBe(true);
+    }
+    expect(
+      transactionDraftSchema.safeParse({
+        ...base,
+        type: 'expense',
+        kind: 'transfer',
+        categoryId: 'shopping',
+      }).error?.issues[0]?.message,
+    ).toBe('Transfers use the Transfer category');
+    expect(
+      transactionDraftSchema.safeParse({ ...base, type: 'expense', categoryId: 'transfer' })
+        .success,
+    ).toBe(false);
+  });
+
+  it('trims the merchant and limits its length; blank is not stored', () => {
+    const ok = transactionDraftSchema.safeParse({
+      ...base,
+      type: 'expense',
+      categoryId: 'shopping',
+      merchant: '  Tesco  ',
+    });
+    expect(ok.data?.merchant).toBe('Tesco');
+    expect(
+      transactionDraftSchema.safeParse({
+        ...base,
+        type: 'expense',
+        categoryId: 'shopping',
+        merchant: 'x'.repeat(61),
+      }).success,
+    ).toBe(false);
+    expect(
+      transactionDraftSchema.safeParse({
+        ...base,
+        type: 'expense',
+        categoryId: 'shopping',
+        merchant: '   ',
+      }).success,
+    ).toBe(false);
+  });
+});

@@ -1,4 +1,5 @@
 import {
+  ArrowLeftRight,
   Banknote,
   Briefcase,
   Bus,
@@ -43,6 +44,7 @@ const ICONS: Record<DefaultCategoryId, LucideIcon> = {
   gifts: Gift,
   refunds: RotateCcw,
   other_income: Banknote,
+  transfer: ArrowLeftRight,
 };
 
 /**

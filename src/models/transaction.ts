@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { getCategory } from '../constants/categories';
+import { TRANSFER_CATEGORY_ID } from '../shared/categories';
 import {
   idSchema,
   isoDateSchema,
@@ -9,6 +10,17 @@ import {
 } from './primitives';
 
 export const DESCRIPTION_MAX_LENGTH = 100;
+export const MERCHANT_MAX_LENGTH = 60;
+
+/**
+ * What a transaction is, beyond money in or out. Absent means an ordinary
+ * income or expense. A refund is money back for an earlier purchase, filed
+ * under that purchase's expense category. A transfer moves money between
+ * your own accounts. (Added in schema version 5.)
+ */
+export const TRANSACTION_KINDS = ['refund', 'transfer'] as const;
+export const transactionKindSchema = z.enum(TRANSACTION_KINDS);
+export type TransactionKind = z.infer<typeof transactionKindSchema>;
 export const NOTES_MAX_LENGTH = 500;
 
 /** Fields the user controls. Shared by the form and the stored record. */
@@ -22,6 +34,14 @@ const editableFields = z.object({
     .min(1, 'Enter a description')
     .max(DESCRIPTION_MAX_LENGTH, `Keep the description under ${DESCRIPTION_MAX_LENGTH} characters`),
   date: isoDateSchema,
+  /** Where the money went or came from, e.g. "Tesco". Optional. */
+  merchant: z
+    .string()
+    .trim()
+    .min(1, 'Enter a merchant or leave it blank')
+    .max(MERCHANT_MAX_LENGTH, `Keep the merchant under ${MERCHANT_MAX_LENGTH} characters`)
+    .optional(),
+  kind: transactionKindSchema.optional(),
   notes: z
     .string()
     .trim()
@@ -29,15 +49,38 @@ const editableFields = z.object({
     .optional(),
 });
 
-/** The category must exist and match the transaction type. */
+/**
+ * The category must exist and suit the transaction: a transfer uses the
+ * Transfer category, a refund is money in under an expense category, and
+ * anything else needs a category of its own type.
+ */
 function checkCategory(
-  value: { type: 'income' | 'expense'; categoryId: string },
+  value: { type: 'income' | 'expense'; categoryId: string; kind?: TransactionKind | undefined },
   ctx: z.RefinementCtx,
 ): void {
   if (value.categoryId === '') return; // already reported by the field's own rule
   const category = getCategory(value.categoryId);
-  if (!category) {
+  if (value.kind === 'transfer') {
+    if (value.categoryId !== TRANSFER_CATEGORY_ID) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['categoryId'],
+        message: 'Transfers use the Transfer category',
+      });
+    }
+  } else if (!category) {
     ctx.addIssue({ code: 'custom', path: ['categoryId'], message: 'Choose a category' });
+  } else if (value.kind === 'refund') {
+    if (value.type !== 'income') {
+      ctx.addIssue({ code: 'custom', path: ['type'], message: 'A refund is money coming in' });
+    }
+    if (category.type !== 'expense') {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['categoryId'],
+        message: 'Choose the spending category this refund is for',
+      });
+    }
   } else if (category.type !== value.type) {
     ctx.addIssue({
       code: 'custom',

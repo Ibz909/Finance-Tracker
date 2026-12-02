@@ -70,3 +70,17 @@ describe('MIGRATIONS', () => {
     expect(MIGRATIONS[2]?.('nope')).toBe('nope');
   });
 });
+
+describe('4 → 5 (refunds, transfers, merchant)', () => {
+  it('keeps existing transactions exactly as they are: absent kind means ordinary', () => {
+    const v4 = {
+      transactions: [{ id: 't1', type: 'expense', amountPence: 100 }],
+      budgets: [],
+      recurringSchedules: [],
+      savingsGoals: [],
+      goalContributions: [],
+      settings: { currency: 'GBP' },
+    };
+    expect(migrate(v4, 4, 5)).toEqual({ ok: true, data: v4 });
+  });
+});

@@ -1,5 +1,4 @@
-import type { CategoryColor } from '../models/category';
-import type { TransactionType } from '../models/primitives';
+import type { CategoryColor, CategoryType } from '../models/category';
 
 /**
  * The default categories as plain data: no icons or React, so the finance
@@ -35,16 +34,21 @@ export const CATEGORY_DEFINITIONS = [
   { id: 'gifts', label: 'Gifts', type: 'income', color: 'chart-7' },
   { id: 'refunds', label: 'Refunds', type: 'income', color: 'chart-9' },
   { id: 'other_income', label: 'Other Income', type: 'income', color: 'chart-12' },
+  // Money moved between your own accounts: neither income nor spending.
+  { id: 'transfer', label: 'Transfer', type: 'transfer', color: 'chart-12' },
 ] as const satisfies readonly CategoryDefinition[];
 
 export interface CategoryDefinition {
   id: string;
   label: string;
-  type: TransactionType;
+  type: CategoryType;
   color: CategoryColor;
 }
 
 export type DefaultCategoryId = (typeof CATEGORY_DEFINITIONS)[number]['id'];
+
+/** Every transfer uses this category. */
+export const TRANSFER_CATEGORY_ID = 'transfer';
 
 const DEFINITION_BY_ID = new Map<string, CategoryDefinition>(
   CATEGORY_DEFINITIONS.map((c) => [c.id, c]),
