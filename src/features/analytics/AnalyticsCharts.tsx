@@ -9,15 +9,15 @@ import {
 import type { MonthKey } from '../../utils/dates';
 import { formatMonthLabel } from '../../utils/dates';
 import { formatPence } from '../../utils/money';
-import type { CategoryTotal, categoryBreakdown, MonthTotals } from './analytics';
+import type { CategoryTotal, categoryBreakdown } from './analytics';
+import type { MonthTotals } from '../../shared/finance/trends';
 import {
   categorySummary,
-  hasEnoughTrendData,
   incomeExpenseSummary,
   rangeLabel,
   spendingTrendSummary,
-  trendSeries,
 } from './analytics';
+import { hasEnoughTrendData, trendSeries } from '../../shared/finance/trends';
 
 /*
  * Each card pairs a chart with the same figures in words and in a table.

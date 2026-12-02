@@ -4,7 +4,7 @@ import { RowMenu } from '../../components/ui/RowMenu';
 import type { Budget } from '../../models/budget';
 import { formatPence } from '../../utils/money';
 import { budgetLabel } from './budgetLabel';
-import type { BudgetProgress } from './budgetProgress';
+import type { BudgetProgress } from '../../shared/finance/budgets';
 import { STATUS_DISPLAY } from './budgetStatusDisplay';
 
 interface CategoryBudgetRowProps {

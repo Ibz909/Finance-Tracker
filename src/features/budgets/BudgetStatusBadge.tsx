@@ -1,4 +1,4 @@
-import type { BudgetStatus } from './budgetProgress';
+import type { BudgetStatus } from '../../shared/finance/budgets';
 import { STATUS_DISPLAY } from './budgetStatusDisplay';
 
 /** Status as an icon *and* words, so it never relies on colour alone. */

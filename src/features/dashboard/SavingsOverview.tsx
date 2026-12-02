@@ -5,7 +5,7 @@ import { ProgressBar } from '../../components/ui/ProgressBar';
 import type { GoalContribution, SavingsGoal } from '../../models/savings';
 import type { IsoDate } from '../../utils/dates';
 import { formatPence } from '../../utils/money';
-import { getAllGoalProgress } from '../savings/goalProgress';
+import { getAllGoalProgress } from '../../shared/finance/goals';
 import { GoalStatusBadge } from '../savings/GoalStatusBadge';
 import { GOAL_STATUS_DISPLAY } from '../savings/goalStatusDisplay';
 

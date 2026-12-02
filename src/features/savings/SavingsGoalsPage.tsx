@@ -15,7 +15,7 @@ import { DeleteGoalDialog } from './DeleteGoalDialog';
 import { GoalRow } from './GoalRow';
 import type { GoalDialogState } from './GoalFormDialog';
 import { GoalFormDialog } from './GoalFormDialog';
-import { contributionsFor, getAllGoalProgress } from './goalProgress';
+import { contributionsFor, getAllGoalProgress } from '../../shared/finance/goals';
 
 export function SavingsGoalsPage() {
   const { savingsGoals, goalContributions } = useAppData();

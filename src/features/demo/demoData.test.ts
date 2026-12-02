@@ -12,10 +12,10 @@ import {
   makeTransaction,
 } from '../../test/fixtures';
 import { todayIsoDate } from '../../utils/dates';
-import { getMonthBudgets } from '../budgets/budgetProgress';
+import { getMonthBudgets } from '../../shared/finance/budgets';
 import { catchUpAll } from '../recurring/catchUp';
-import { nthOccurrence } from '../recurring/schedule';
-import { savedPence } from '../savings/goalProgress';
+import { nthOccurrence } from '../../shared/finance/schedule';
+import { savedPence } from '../../shared/finance/goals';
 import {
   DEMO_ID_PREFIX,
   DEMO_MONTHS,

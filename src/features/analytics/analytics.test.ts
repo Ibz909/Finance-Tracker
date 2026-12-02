@@ -5,15 +5,17 @@ import {
   categoryBreakdown,
   categorySummary,
   groupSmallCategories,
-  hasEnoughTrendData,
   incomeExpenseSummary,
-  monthlyTotals,
-  monthsEndingAt,
   rangeLabel,
   spendingTrendSummary,
+} from './analytics';
+import {
+  hasEnoughTrendData,
+  monthlyTotals,
+  monthsEndingAt,
   summariseRange,
   trendSeries,
-} from './analytics';
+} from '../../shared/finance/trends';
 
 function income(amountPence: number, date: string): Transaction {
   return makeTransaction({ type: 'income', categoryId: 'salary', amountPence, date });

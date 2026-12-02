@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { SegmentedControl } from '../../components/ui/SegmentedControl';
 import type { Transaction } from '../../models/transaction';
 import type { MonthKey } from '../../utils/dates';
-import { monthlyTotals, monthsEndingAt } from '../analytics/analytics';
+import { monthlyTotals, monthsEndingAt } from '../../shared/finance/trends';
 import { IncomeExpenseCard } from '../analytics/AnalyticsCharts';
 
 const RANGES = [

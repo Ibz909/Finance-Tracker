@@ -6,7 +6,7 @@ import {
   paymentsByDate,
   paymentTotals,
   upcomingPayments,
-} from './projection';
+} from './recurringPayments';
 
 // "Today" in these tests is Sunday 15 November 2026.
 const TODAY = '2026-11-15';

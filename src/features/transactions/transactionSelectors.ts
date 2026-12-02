@@ -1,4 +1,5 @@
 import type { Transaction } from '../../models/transaction';
+import { cashFlow } from '../../shared/finance/totals';
 
 /**
  * Newest first: by transaction date, then by when it was entered, then by
@@ -13,18 +14,13 @@ export function sortByNewest(transactions: readonly Transaction[]): Transaction[
   );
 }
 
-/** Money in and money out across a list, in pence. */
+/** Money in and money out across a list, in pence, from the finance engine. */
 export function totalsOf(transactions: readonly Transaction[]): {
   inPence: number;
   outPence: number;
 } {
-  let inPence = 0;
-  let outPence = 0;
-  for (const t of transactions) {
-    if (t.type === 'income') inPence += t.amountPence;
-    else outPence += t.amountPence;
-  }
-  return { inPence, outPence };
+  const { incomePence, expensesPence } = cashFlow(transactions);
+  return { inPence: incomePence, outPence: expensesPence };
 }
 
 /**

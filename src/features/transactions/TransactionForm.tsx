@@ -14,7 +14,7 @@ import type { Transaction } from '../../models/transaction';
 import { DESCRIPTION_MAX_LENGTH, NOTES_MAX_LENGTH } from '../../models/transaction';
 import { todayIsoDate } from '../../utils/dates';
 import { earliestStartDate, MAX_BACKDATE_MONTHS } from '../recurring/recurringCommands';
-import { FREQUENCY_LABELS } from '../recurring/schedule';
+import { FREQUENCY_LABELS } from '../../shared/finance/schedule';
 import type { TransactionEntry, TransactionEntryValues } from './transactionEntrySchema';
 import { toEntryValues, transactionEntrySchema } from './transactionEntrySchema';
 import { emptyFormValues, toFormValues } from './transactionFormSchema';

@@ -6,8 +6,8 @@ import type { Budget } from '../../models/budget';
 import type { Transaction } from '../../models/transaction';
 import type { MonthKey } from '../../utils/dates';
 import { formatPence } from '../../utils/money';
-import type { BudgetProgress } from '../budgets/budgetProgress';
-import { getMonthBudgets } from '../budgets/budgetProgress';
+import type { BudgetProgress } from '../../shared/finance/budgets';
+import { getMonthBudgets } from '../../shared/finance/budgets';
 import { STATUS_DISPLAY } from '../budgets/budgetStatusDisplay';
 
 interface MonthlyBudgetPanelProps {

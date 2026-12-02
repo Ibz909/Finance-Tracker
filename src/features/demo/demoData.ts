@@ -8,7 +8,7 @@ import type { Transaction } from '../../models/transaction';
 import type { IsoDate, MonthKey } from '../../utils/dates';
 import { currentMonthKey, shiftMonth, todayIsoDate } from '../../utils/dates';
 import { dayAfter } from '../recurring/catchUp';
-import { firstOccurrenceOnOrAfter } from '../recurring/schedule';
+import { firstOccurrenceOnOrAfter } from '../../shared/finance/schedule';
 
 /** How many calendar months of history the demo covers, including this one. */
 export const DEMO_MONTHS = 6;

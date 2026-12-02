@@ -1,6 +1,6 @@
 import type { MonthKey } from '../../utils/dates';
 import { shiftMonth } from '../../utils/dates';
-import { monthsEndingAt } from './analytics';
+import { monthsEndingAt } from '../../shared/finance/trends';
 
 export interface RangePreset {
   id: string;

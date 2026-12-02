@@ -6,7 +6,7 @@ import type { IsoDate, MonthKey } from '../../utils/dates';
 import { formatDayHeading } from '../../utils/dates';
 import { PaymentRow } from './PaymentRow';
 import { dayNet, describeDay } from './paymentDisplay';
-import type { RecurringPayment } from './projection';
+import type { RecurringPayment } from '../../shared/finance/recurringPayments';
 
 interface RecurringCalendarProps {
   month: MonthKey;

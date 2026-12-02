@@ -6,7 +6,7 @@ import {
   getGoalProgress,
   monthlyAmountNeeded,
   savedPence,
-} from './goalProgress';
+} from './goals';
 
 const today = '2026-11-15';
 

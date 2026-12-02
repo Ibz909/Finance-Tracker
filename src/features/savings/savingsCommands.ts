@@ -9,7 +9,7 @@ import {
 } from '../../models/savings';
 import { formatPence } from '../../utils/money';
 import type { CommandResult } from '../transactions/transactionCommands';
-import { savedPence } from './goalProgress';
+import { savedPence } from '../../shared/finance/goals';
 
 export function buildAddGoal(
   input: unknown,

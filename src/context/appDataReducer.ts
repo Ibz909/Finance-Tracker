@@ -6,7 +6,7 @@ import type { RecurringDraft, RecurringSchedule } from '../models/recurring';
 import type { GoalContribution, GoalDraft, SavingsGoal } from '../models/savings';
 import type { Transaction, TransactionDraft } from '../models/transaction';
 import { catchUpAll } from '../features/recurring/catchUp';
-import { firstOccurrenceOnOrAfter } from '../features/recurring/schedule';
+import { firstOccurrenceOnOrAfter } from '../shared/finance/schedule';
 import type { IsoDate } from '../utils/dates';
 
 /**
