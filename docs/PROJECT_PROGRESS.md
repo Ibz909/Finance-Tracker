@@ -36,6 +36,10 @@ _Updated 2 Dec 2026 (revision 2: zero-cost requirement)._
 - **Phase 1 model additions (owner, 2 Dec 2026):** transfers, refunds and a merchant field, through migration v5. Accounts and categorisation rules are deferred (rules to Phase 3, accounts to Phase 5 if needed).
 - Withdrawn (revision 1): the Anthropic paid API, Render/Express, the monetary circuit breaker, and tools running in the browser on personal data.
 
+## Phase 1 progress
+
+- **1a, finance engine (built, in review):** `src/shared/finance` now holds every calculation (totals, trends, category spending, month comparison, budgets, allowance, goals, recurring schedule and payments, and an informational cash-flow forecast) as pure functions in whole pence. Category data was split from the icons into `src/shared/categories.ts`. Pages now call the engine. No figures changed: all existing tests pass unchanged, with 21 new edge-case and guard tests (826 in total).
+
 ## Decisions pending
 
 None. Phase 1 is ready to plan in detail.
