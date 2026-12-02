@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ArrowDownLeft, ArrowUpRight } from 'lucide-react';
+import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, RotateCcw } from 'lucide-react';
 import { useForm, useWatch } from 'react-hook-form';
 import { Button } from '../../components/ui/Button';
 import { FormField } from '../../components/ui/FormField';
@@ -11,13 +11,17 @@ import { useToast } from '../../hooks/useToast';
 import { useTransactionActions } from '../../hooks/useTransactionActions';
 import { FREQUENCIES } from '../../models/recurring';
 import type { Transaction } from '../../models/transaction';
-import { DESCRIPTION_MAX_LENGTH, NOTES_MAX_LENGTH } from '../../models/transaction';
+import {
+  DESCRIPTION_MAX_LENGTH,
+  MERCHANT_MAX_LENGTH,
+  NOTES_MAX_LENGTH,
+} from '../../models/transaction';
 import { todayIsoDate } from '../../utils/dates';
 import { earliestStartDate, MAX_BACKDATE_MONTHS } from '../recurring/recurringCommands';
 import { FREQUENCY_LABELS } from '../../shared/finance/schedule';
 import type { TransactionEntry, TransactionEntryValues } from './transactionEntrySchema';
 import { toEntryValues, transactionEntrySchema } from './transactionEntrySchema';
-import { emptyFormValues, toFormValues } from './transactionFormSchema';
+import { categoryTypeFor, emptyFormValues, toFormValues } from './transactionFormSchema';
 
 interface TransactionFormProps {
   /** The transaction being edited; omit to add a new one. */
@@ -28,7 +32,22 @@ interface TransactionFormProps {
 const TYPE_OPTIONS = [
   { value: 'expense', label: 'Expense', icon: ArrowUpRight },
   { value: 'income', label: 'Income', icon: ArrowDownLeft },
+  { value: 'refund', label: 'Refund', icon: RotateCcw },
+  { value: 'transfer', label: 'Transfer', icon: ArrowLeftRight },
 ] as const;
+
+const DIRECTION_OPTIONS = [
+  { value: 'out', label: 'Money out' },
+  { value: 'in', label: 'Money in' },
+] as const;
+
+const SEGMENT_CLASS =
+  'flex h-10 cursor-pointer items-center justify-center gap-2 rounded-lg text-sm font-medium text-muted-foreground transition-colors duration-150 has-checked:bg-surface has-checked:text-foreground has-checked:shadow-[inset_0_-2px_0_var(--color-accent),0_1px_2px_rgb(0_0_0/0.06)] has-focus-visible:outline-2 has-focus-visible:outline-accent';
+
+const TYPE_HINTS: Partial<Record<TransactionEntryValues['type'], string>> = {
+  refund: 'Money back for an earlier purchase. It reduces spending in its category.',
+  transfer: 'Money moved between your own accounts. It isn’t counted as income or spending.',
+};
 
 /** Stored field names whose errors show on a differently named form field. */
 const FORM_FIELD_FOR: Partial<Record<string, keyof TransactionEntryValues>> = {
@@ -59,8 +78,11 @@ export function TransactionForm({ transaction, onDone }: TransactionFormProps) {
   });
 
   const type = useWatch({ control, name: 'type' });
-  // Only a new entry can repeat: an existing transaction stays a single record.
-  const repeats = useWatch({ control, name: 'repeats' }) && !transaction;
+  const categoryType = categoryTypeFor(type);
+  // Only a new, ordinary income or expense can repeat: an existing
+  // transaction stays a single record, and refunds and transfers don't repeat.
+  const canRepeat = !transaction && (type === 'income' || type === 'expense');
+  const repeats = useWatch({ control, name: 'repeats' }) && canRepeat;
 
   function onSubmit(entry: TransactionEntry) {
     const result =
@@ -91,20 +113,20 @@ export function TransactionForm({ transaction, onDone }: TransactionFormProps) {
     <form noValidate onSubmit={(event) => void handleSubmit(onSubmit)(event)} className="space-y-5">
       <fieldset>
         <legend className="mb-1.5 text-sm font-medium">Type</legend>
-        <div className="grid grid-cols-2 gap-2 rounded-xl bg-muted p-1">
+        {/* Two by two on phones, one row from 640px. */}
+        <div className="grid grid-cols-2 gap-2 rounded-xl bg-muted p-1 sm:grid-cols-4">
           {TYPE_OPTIONS.map(({ value, label, icon: Icon }) => (
-            <label
-              key={value}
-              className="flex h-10 cursor-pointer items-center justify-center gap-2 rounded-lg text-sm font-medium text-muted-foreground transition-colors duration-150 has-checked:bg-surface has-checked:text-foreground has-checked:shadow-[inset_0_-2px_0_var(--color-accent),0_1px_2px_rgb(0_0_0/0.06)] has-focus-visible:outline-2 has-focus-visible:outline-accent"
-            >
+            <label key={value} className={SEGMENT_CLASS}>
               <input
                 type="radio"
                 value={value}
                 className="sr-only"
+                aria-describedby={TYPE_HINTS[value] ? 'transaction-type-hint' : undefined}
                 {...register('type', {
                   onChange: (event: { target: { value: TransactionEntryValues['type'] } }) => {
                     // A salary can't be an expense: clear a category that no longer fits.
-                    if (!isCategoryForType(getValues('categoryId'), event.target.value)) {
+                    const wanted = categoryTypeFor(event.target.value);
+                    if (wanted && !isCategoryForType(getValues('categoryId'), wanted)) {
                       setValue('categoryId', '');
                     }
                   },
@@ -115,7 +137,26 @@ export function TransactionForm({ transaction, onDone }: TransactionFormProps) {
             </label>
           ))}
         </div>
+        {TYPE_HINTS[type] && (
+          <p id="transaction-type-hint" className="mt-1.5 text-sm text-muted-foreground">
+            {TYPE_HINTS[type]}
+          </p>
+        )}
       </fieldset>
+
+      {type === 'transfer' && (
+        <fieldset>
+          <legend className="mb-1.5 text-sm font-medium">Direction</legend>
+          <div className="grid grid-cols-2 gap-2 rounded-xl bg-muted p-1">
+            {DIRECTION_OPTIONS.map(({ value, label }) => (
+              <label key={value} className={SEGMENT_CLASS}>
+                <input type="radio" value={value} className="sr-only" {...register('direction')} />
+                {label}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      )}
 
       <FormField id="transaction-amount" label="Amount" error={errors.amount?.message}>
         <div className="relative">
@@ -138,20 +179,26 @@ export function TransactionForm({ transaction, onDone }: TransactionFormProps) {
         </div>
       </FormField>
 
-      <FormField id="transaction-category" label="Category" error={errors.categoryId?.message}>
-        <select
-          className={CONTROL_CLASS}
-          {...fieldA11yProps('transaction-category', errors.categoryId?.message)}
-          {...register('categoryId')}
+      {categoryType && (
+        <FormField
+          id="transaction-category"
+          label={type === 'refund' ? 'Category refunded' : 'Category'}
+          error={errors.categoryId?.message}
         >
-          <option value="">Choose a category</option>
-          {getCategoriesByType(type).map((category) => (
-            <option key={category.id} value={category.id}>
-              {category.label}
-            </option>
-          ))}
-        </select>
-      </FormField>
+          <select
+            className={CONTROL_CLASS}
+            {...fieldA11yProps('transaction-category', errors.categoryId?.message)}
+            {...register('categoryId')}
+          >
+            <option value="">Choose a category</option>
+            {getCategoriesByType(categoryType).map((category) => (
+              <option key={category.id} value={category.id}>
+                {category.label}
+              </option>
+            ))}
+          </select>
+        </FormField>
+      )}
 
       <FormField
         id="transaction-description"
@@ -169,7 +216,24 @@ export function TransactionForm({ transaction, onDone }: TransactionFormProps) {
         />
       </FormField>
 
-      {!transaction && (
+      <FormField
+        id="transaction-merchant"
+        label="Merchant"
+        optional
+        error={errors.merchant?.message}
+      >
+        <input
+          type="text"
+          autoComplete="off"
+          maxLength={MERCHANT_MAX_LENGTH}
+          placeholder="e.g. Tesco"
+          className={CONTROL_CLASS}
+          {...fieldA11yProps('transaction-merchant', errors.merchant?.message)}
+          {...register('merchant')}
+        />
+      </FormField>
+
+      {canRepeat && (
         <label className="flex cursor-pointer items-start justify-between gap-4 rounded-md border border-border px-3 py-3 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent">
           <span>
             <span id="transaction-repeats-label" className="block text-sm font-medium">

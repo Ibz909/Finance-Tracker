@@ -5,6 +5,8 @@ import { emptyFormValues, toFormValues, transactionFormSchema } from './transact
 
 const valid: TransactionFormValues = {
   type: 'expense',
+  direction: 'out',
+  merchant: '',
   amount: '£1,234.50',
   categoryId: 'shopping',
   description: '  New coat  ',

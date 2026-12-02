@@ -4,6 +4,8 @@ import { transactionEntrySchema } from './transactionEntrySchema';
 
 const base: TransactionEntryValues = {
   type: 'expense',
+  direction: 'out',
+  merchant: '',
   amount: '950',
   categoryId: 'rent_housing',
   description: 'Rent',
