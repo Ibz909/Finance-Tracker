@@ -65,7 +65,7 @@ describe('planImport', () => {
     expect(planImport('Date,Description\n2026-11-01,Bus', [])).toEqual({
       ok: false,
       error:
-        'The file is missing these columns: Type, Amount and Category. The first row must name the columns Date, Type, Amount, Category and Description, plus Notes if you like.',
+        'The file is missing these columns: Type, Amount and Category. The first row must name the columns Date, Type, Amount, Category and Description. Notes, Merchant and Kind are optional.',
     });
   });
 

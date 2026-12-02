@@ -1,14 +1,27 @@
 import { DEFAULT_CATEGORIES, getCategory } from '../../constants/categories';
-import type { Category } from '../../models/category';
+import type { Category, CategoryType } from '../../models/category';
 import type { TransactionType } from '../../models/primitives';
-import type { Transaction, TransactionDraft } from '../../models/transaction';
+import type { Transaction, TransactionDraft, TransactionKind } from '../../models/transaction';
 import { transactionDraftSchema } from '../../models/transaction';
 import { toCsv } from '../../services/csv/toCsv';
 import { isValidIsoDate } from '../../utils/dates';
 import { parsePoundsToPence, penceToInputValue } from '../../utils/money';
 
-/** Column headers, in export order. Matching on import ignores case and order. */
-export const CSV_COLUMNS = ['Date', 'Type', 'Amount', 'Category', 'Description', 'Notes'] as const;
+/**
+ * Column headers, in export order. Matching on import ignores case and
+ * order. Merchant and Kind (added in v5) are optional, so older files
+ * without them still import.
+ */
+export const CSV_COLUMNS = [
+  'Date',
+  'Type',
+  'Amount',
+  'Category',
+  'Description',
+  'Notes',
+  'Merchant',
+  'Kind',
+] as const;
 export const REQUIRED_COLUMNS = ['Date', 'Type', 'Amount', 'Category', 'Description'] as const;
 
 /** A data row keyed by lower-case header name, e.g. { date: '2026-11-01', … }. */
@@ -41,6 +54,8 @@ export function transactionToCsvRow(transaction: Transaction): string[] {
     getCategory(transaction.categoryId)?.label ?? transaction.categoryId,
     protectFormula(transaction.description),
     protectFormula(transaction.notes ?? ''),
+    protectFormula(transaction.merchant ?? ''),
+    transaction.kind ?? '',
   ];
 }
 
@@ -58,7 +73,7 @@ export function transactionsToCsv(transactions: readonly Transaction[]): string 
  * Finds a category by ID or display name, ignoring case. If a name ever
  * matched two categories, the one matching the row's type would win.
  */
-export function findCategory(text: string, type: TransactionType | null): Category | undefined {
+export function findCategory(text: string, type: CategoryType | null): Category | undefined {
   const wanted = text.trim().toLowerCase();
   const matches = DEFAULT_CATEGORIES.filter(
     (c) => c.id === wanted || c.label.toLowerCase() === wanted,
@@ -99,18 +114,35 @@ export function validateCsvRow(
   if (amountText === '') errors.push('Amount is missing.');
   else if (!amount.ok) errors.push(`Amount ${quote(amountText)}: ${amount.error}.`);
 
+  const kindText = cell('Kind').toLowerCase();
+  const kind: TransactionKind | undefined =
+    kindText === 'refund' || kindText === 'transfer' ? kindText : undefined;
+  if (kindText !== '' && !kind) {
+    errors.push(
+      `${quote(cell('Kind'))} isn’t a valid kind. Use refund, transfer or leave it blank.`,
+    );
+  }
+
+  // A refund is filed under the expense it refunds; a transfer under Transfer.
+  const wanted: CategoryType | null =
+    kind === 'refund' ? 'expense' : kind === 'transfer' ? 'transfer' : type;
   const categoryText = cell('Category');
-  const category = findCategory(categoryText, type);
+  const category = findCategory(categoryText, wanted);
   if (categoryText === '') errors.push('Category is missing.');
   else if (!category) errors.push(`${quote(categoryText)} isn’t a known category.`);
-  else if (type && category.type !== type) {
+  else if (wanted && category.type !== wanted) {
     errors.push(
-      `${quote(category.label)} is an ${category.type} category, but this row is ${type === 'income' ? 'income' : 'an expense'}.`,
+      kind === 'refund'
+        ? `${quote(category.label)} isn’t a spending category. A refund uses the category of what was refunded.`
+        : kind === 'transfer'
+          ? 'Transfers use the Transfer category.'
+          : `${quote(category.label)} is ${category.type === 'transfer' ? 'for transfers' : `an ${category.type} category`}, but this row is ${type === 'income' ? 'income' : 'an expense'}.`,
     );
   }
 
   const description = cell('Description');
   const notes = cell('Notes');
+  const merchant = cell('Merchant');
   const draft = transactionDraftSchema.safeParse({
     type: type ?? 'expense',
     amountPence: amount.ok ? amount.pence : 1,
@@ -118,6 +150,8 @@ export function validateCsvRow(
     description,
     date: isValidIsoDate(date) ? date : '2000-01-01',
     ...(notes === '' ? {} : { notes }),
+    ...(merchant === '' ? {} : { merchant }),
+    ...(kind ? { kind } : {}),
   });
 
   if (!draft.success) {
@@ -126,8 +160,10 @@ export function validateCsvRow(
       const field = String(issue.path[0]);
       if (field === 'description') {
         errors.push(description === '' ? 'Description is missing.' : `${issue.message}.`);
-      } else if (field === 'notes') {
+      } else if (field === 'notes' || field === 'merchant') {
         errors.push(`${issue.message}.`);
+      } else if (field === 'type' && type) {
+        errors.push('A refund is money coming in, so its type must be income.');
       }
     }
   }
