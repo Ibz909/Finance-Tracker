@@ -10,25 +10,54 @@ export interface CashFlow {
   netPence: number;
 }
 
+export type Flow = 'income' | 'expense' | 'refund' | 'transfer';
+
+type Classifiable = Pick<Transaction, 'type' | 'kind'>;
+type Countable = Classifiable & Pick<Transaction, 'amountPence'>;
+
 /**
- * How one transaction counts towards cash flow. This is the only place the
- * decision is made, so every total in the app agrees. (Refunds and
- * transfers will be classified here when they are added.)
+ * How one transaction counts. This is the only place the decision is made,
+ * so every total in the app agrees:
+ *   income    counts as income
+ *   expense   counts as spending
+ *   refund    reduces spending (money back for an earlier purchase)
+ *   transfer  counts as neither: money moved between your own accounts
  */
-export function flowOf(transaction: Pick<Transaction, 'type'>): 'income' | 'expense' {
+export function flowOf(transaction: Classifiable): Flow {
+  if (transaction.kind === 'transfer') return 'transfer';
+  if (transaction.kind === 'refund') return 'refund';
   return transaction.type === 'income' ? 'income' : 'expense';
 }
 
-/** Income, expenses and net across a list. All arithmetic is in integer pence. */
-export function cashFlow(
-  transactions: readonly Pick<Transaction, 'type' | 'amountPence'>[],
-): CashFlow {
+/** A transaction's effect on spending, in pence: positive for an expense, negative for a refund. */
+export function spendingEffect(transaction: Countable): number {
+  const flow = flowOf(transaction);
+  if (flow === 'expense') return transaction.amountPence;
+  if (flow === 'refund') return -transaction.amountPence;
+  return 0;
+}
+
+/**
+ * Spending after refunds, never below zero. A refund larger than the
+ * spending it is set against lowers spending to £0; the excess is not
+ * counted as income.
+ */
+export function netSpending(rawSpendingPence: number): number {
+  return Math.max(rawSpendingPence, 0);
+}
+
+/**
+ * Income, spending and net across a list, in integer pence. Refunds reduce
+ * spending in the period they fall in; transfers are left out entirely.
+ */
+export function cashFlow(transactions: readonly Countable[]): CashFlow {
   let incomePence = 0;
-  let expensesPence = 0;
+  let rawSpending = 0;
   for (const t of transactions) {
     if (flowOf(t) === 'income') incomePence += t.amountPence;
-    else expensesPence += t.amountPence;
+    rawSpending += spendingEffect(t);
   }
+  const expensesPence = netSpending(rawSpending);
   return { incomePence, expensesPence, netPence: incomePence - expensesPence };
 }
 

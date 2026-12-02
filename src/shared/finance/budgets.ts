@@ -4,7 +4,7 @@ import type { Budget } from '../../models/budget';
 import type { Transaction } from '../../models/transaction';
 import type { MonthKey } from '../../utils/dates';
 import { isDateInMonth } from '../../utils/dates';
-import { flowOf } from './totals';
+import { netSpending, spendingEffect } from './totals';
 
 export type BudgetStatus = 'normal' | 'warning' | 'exceeded';
 
@@ -30,8 +30,8 @@ export function getBudgetStatus(spentPence: number, limitPence: number): BudgetS
 }
 
 /**
- * Expense spending in a calendar month: all categories, or just one.
- * Income never counts towards a budget.
+ * Spending in a calendar month after refunds, never below zero: all
+ * categories, or just one. Income and transfers never count towards a budget.
  */
 export function spentInMonth(
   transactions: readonly Transaction[],
@@ -40,11 +40,11 @@ export function spentInMonth(
 ): number {
   let total = 0;
   for (const t of transactions) {
-    if (flowOf(t) !== 'expense' || !isDateInMonth(t.date, month)) continue;
+    if (!isDateInMonth(t.date, month)) continue;
     if (categoryId !== undefined && t.categoryId !== categoryId) continue;
-    total += t.amountPence;
+    total += spendingEffect(t);
   }
-  return total;
+  return netSpending(total);
 }
 
 export function getBudgetProgress(
