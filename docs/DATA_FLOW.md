@@ -1,0 +1,67 @@
+# PencePlot: financial data flow
+
+_Revision 2 (2 Dec 2026): zero-cost architecture. Revision 1 assumed the Anthropic API and tools running in the browser on personal data. Both are superseded._
+
+## 1. Today (unchanged)
+
+```mermaid
+flowchart LR
+  User -->|forms, CSV import| App[React app]
+  App -->|validated records| LS[(localStorage<br/>finance-tracker:data)]
+  LS -->|load + decode + migrate| App
+  App -->|CSV download| File[User's device]
+```
+
+Nothing leaves the browser.
+
+## 2. Two modes
+
+|                          | Personal mode (default)                                                 | Portfolio demo mode                                                        |
+| ------------------------ | ----------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| Data                     | The user's own records, in `finance-tracker:data`                       | A fictional dataset in a separate key (for example `finance-tracker:demo`) |
+| Cloud AI                 | **Off.** Personal-data AI is deferred and would need separate approval. | **On**, against the server's synthetic copy of the same dataset            |
+| Banking simulation       | Off                                                                     | On (simulated bank, optional Plaid Sandbox)                                |
+| Can overwrite the other? | No                                                                      | No: switching mode never writes the other key                              |
+
+## 3. What leaves the device, and where it goes
+
+| Data                                                              | Leaves the browser?                                      | Goes to                                           | Kept?                                                                                                                                                                          |
+| ----------------------------------------------------------------- | -------------------------------------------------------- | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Personal records                                                  | **No**                                                   | n/a                                               | n/a                                                                                                                                                                            |
+| Demo question text (≤ 300 characters) and recent demo turns (≤ 6) | Yes, demo mode only                                      | Worker, then Workers AI                           | Worker: not stored. Workers AI: zero retention for standard inference, not used for training ([data usage](https://developers.cloudflare.com/workers-ai/platform/data-usage/)) |
+| Natural-language entry sentence (≤ 300 characters)                | Yes, demo mode only                                      | Worker, then Workers AI                           | As above. The UI warns: "don't type real personal details"                                                                                                                     |
+| Transaction to categorise (description, amount, type)             | Yes, demo mode only, and only when no local rule matches | Worker, then Workers AI                           | As above                                                                                                                                                                       |
+| Tool inputs and outputs                                           | Stay on the server                                       | Synthetic dataset only                            | Not stored                                                                                                                                                                     |
+| IP address, timestamps, request size, neuron counts               | Necessarily, with any HTTP request                       | Cloudflare (as host)                              | KV counters by hashed IP and session id with a 24 h TTL; no persistent Worker logs of content; Cloudflare keeps operational metadata under its own terms                       |
+| Simulated bank events                                             | Generated on the server                                  | KV with a TTL (about 24 h), keyed by demo session | Deleted once fetched, or when the TTL expires                                                                                                                                  |
+
+**Never collected:** real bank credentials, account numbers, names or emails.
+
+## 4. Demo AI request
+
+```mermaid
+sequenceDiagram
+  participant R as Recruiter (browser, demo mode)
+  participant W as Worker /api/v1/ai/chat
+  participant T as Tools (synthetic dataset)
+  participant M as Workers AI model
+  R->>W: question + demo session id
+  W->>W: size, rate and daily-budget checks
+  W->>M: system prompt + tool schemas + question
+  M-->>W: tool call getSpendingByCategory{period}
+  W->>W: validate the name and arguments against the allow-list
+  W->>T: run (read-only)
+  T-->>W: structured result
+  W->>M: tool result (max 3 rounds)
+  M-->>W: answer
+  W->>W: validate the output schema; attach the tool results
+  W-->>R: answer text + figures from the tool results
+```
+
+The browser shows the same fictional dataset. The server and browser stay in step because both use the shared generator with the same date.
+
+## 5. Changes from revision 1
+
+- Personal data no longer reaches any server. Revision 1 allowed minimised summaries to be sent once the user opted in.
+- The provider changes from Anthropic (up to 30-day retention) to Workers AI (zero retention for standard inference, as documented).
+- Pending bank events now live in Cloudflare KV with a TTL.
