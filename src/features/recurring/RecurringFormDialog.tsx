@@ -20,7 +20,7 @@ import {
   recurringFormSchema,
   toRecurringFormValues,
 } from './recurringFormSchema';
-import { FREQUENCY_LABELS } from './schedule';
+import { FREQUENCY_LABELS } from '../../shared/finance/schedule';
 
 export type RecurringDialogState =
   { mode: 'closed' } | { mode: 'add' } | { mode: 'edit'; schedule: RecurringSchedule };

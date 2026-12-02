@@ -1,9 +1,10 @@
 import { BUDGET_EXCEEDED_PERCENT, BUDGET_WARNING_PERCENT } from '../../constants/budgets';
-import { DEFAULT_CATEGORIES } from '../../constants/categories';
+import { CATEGORY_ORDER } from '../categories';
 import type { Budget } from '../../models/budget';
 import type { Transaction } from '../../models/transaction';
 import type { MonthKey } from '../../utils/dates';
 import { isDateInMonth } from '../../utils/dates';
+import { flowOf } from './totals';
 
 export type BudgetStatus = 'normal' | 'warning' | 'exceeded';
 
@@ -39,7 +40,7 @@ export function spentInMonth(
 ): number {
   let total = 0;
   for (const t of transactions) {
-    if (t.type !== 'expense' || !isDateInMonth(t.date, month)) continue;
+    if (flowOf(t) !== 'expense' || !isDateInMonth(t.date, month)) continue;
     if (categoryId !== undefined && t.categoryId !== categoryId) continue;
     total += t.amountPence;
   }
@@ -65,8 +66,6 @@ export function getBudgetProgress(
     status: getBudgetStatus(spentPence, budget.limitPence),
   };
 }
-
-const CATEGORY_ORDER = new Map<string, number>(DEFAULT_CATEGORIES.map((c, i) => [c.id, i]));
 
 /**
  * Progress for every budget in a month. The overall budget is kept apart:

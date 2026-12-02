@@ -6,7 +6,7 @@ import { RowMenu } from '../../components/ui/RowMenu';
 import type { ContributionKind, GoalContribution, SavingsGoal } from '../../models/savings';
 import { formatDisplayDate, formatMonthLabel, toMonthKey } from '../../utils/dates';
 import { formatPence } from '../../utils/money';
-import type { GoalProgress } from './goalProgress';
+import type { GoalProgress } from '../../shared/finance/goals';
 import { GoalStatusBadge } from './GoalStatusBadge';
 import { GOAL_STATUS_DISPLAY } from './goalStatusDisplay';
 

@@ -1,8 +1,8 @@
 import type { IsoDate } from '../../utils/dates';
 import { addDaysToIsoDate, formatDayHeading } from '../../utils/dates';
 import { formatPence, formatSignedPence } from '../../utils/money';
-import type { RecurringPayment } from './projection';
-import { paymentTotals } from './projection';
+import type { RecurringPayment } from '../../shared/finance/recurringPayments';
+import { paymentTotals } from '../../shared/finance/recurringPayments';
 
 /** "Today", "Tomorrow", or a short date such as "Mon 1 Dec". */
 export function relativeDueDate(date: IsoDate, today: IsoDate): string {

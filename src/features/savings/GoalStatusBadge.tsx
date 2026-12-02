@@ -1,4 +1,4 @@
-import type { GoalStatus } from './goalProgress';
+import type { GoalStatus } from '../../shared/finance/goals';
 import { GOAL_STATUS_DISPLAY } from './goalStatusDisplay';
 
 /** Status as an icon *and* words, so it never relies on colour alone. */

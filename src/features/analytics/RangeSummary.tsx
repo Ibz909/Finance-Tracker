@@ -2,7 +2,7 @@ import { ArrowDownLeft, ArrowUpRight, CalendarRange, Scale } from 'lucide-react'
 import { StatCard } from '../../components/ui/StatCard';
 import type { MonthKey } from '../../utils/dates';
 import { formatPence, formatSignedPence } from '../../utils/money';
-import type { RangeSummary as RangeSummaryData } from './analytics';
+import type { RangeSummary as RangeSummaryData } from '../../shared/finance/trends';
 import { rangeLabel } from './analytics';
 
 interface RangeSummaryProps {

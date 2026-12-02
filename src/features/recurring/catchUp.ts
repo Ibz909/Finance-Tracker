@@ -3,7 +3,7 @@ import type { RecurringSchedule } from '../../models/recurring';
 import type { Transaction } from '../../models/transaction';
 import type { IsoDate } from '../../utils/dates';
 import { parseIsoDate, toIsoDate } from '../../utils/dates';
-import { dueDatesBetween, firstOccurrenceOnOrAfter } from './schedule';
+import { dueDatesBetween, firstOccurrenceOnOrAfter } from '../../shared/finance/schedule';
 
 /**
  * The ID of the transaction created for a schedule's payment on a date.

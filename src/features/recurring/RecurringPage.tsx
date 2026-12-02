@@ -16,7 +16,11 @@ import { RecurringCalendar, SelectedDay } from './RecurringCalendar';
 import { RecurringList } from './RecurringList';
 import { RecurringSummary } from './RecurringSummary';
 import { UpcomingPayments } from './UpcomingPayments';
-import { monthPayments, paymentsByDate, upcomingPayments } from './projection';
+import {
+  monthPayments,
+  paymentsByDate,
+  upcomingPayments,
+} from '../../shared/finance/recurringPayments';
 import { groupSchedules } from './scheduleDisplay';
 
 export function RecurringPage() {

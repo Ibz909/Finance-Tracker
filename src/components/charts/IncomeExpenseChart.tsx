@@ -8,7 +8,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import type { MonthTotals } from '../../features/analytics/analytics';
+import type { MonthTotals } from '../../shared/finance/trends';
 import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion';
 import { formatShortMonth } from '../../utils/dates';
 import {

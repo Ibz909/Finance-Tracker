@@ -3,7 +3,7 @@ import { RowMenu } from '../../components/ui/RowMenu';
 import { getCategory } from '../../constants/categories';
 import type { RecurringSchedule } from '../../models/recurring';
 import { formatSignedPence } from '../../utils/money';
-import { FREQUENCY_LABELS } from './schedule';
+import { FREQUENCY_LABELS } from '../../shared/finance/schedule';
 import { scheduleStatusText } from './scheduleDisplay';
 
 interface RecurringListProps {

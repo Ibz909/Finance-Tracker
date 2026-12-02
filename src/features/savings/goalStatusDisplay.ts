@@ -1,6 +1,6 @@
 import type { LucideIcon } from 'lucide-react';
 import { CircleCheck, CircleDashed, TriangleAlert } from 'lucide-react';
-import type { GoalStatus } from './goalProgress';
+import type { GoalStatus } from '../../shared/finance/goals';
 
 /** Words, icon and colours for each goal status, in one place. */
 export const GOAL_STATUS_DISPLAY: Record<

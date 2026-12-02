@@ -2,7 +2,7 @@ import type { Frequency } from '../../models/recurring';
 import type { IsoDate } from '../../utils/dates';
 import { PaymentRow } from './PaymentRow';
 import { relativeDueDate } from './paymentDisplay';
-import type { RecurringPayment } from './projection';
+import type { RecurringPayment } from '../../shared/finance/recurringPayments';
 
 interface UpcomingPaymentsProps {
   payments: readonly RecurringPayment[];

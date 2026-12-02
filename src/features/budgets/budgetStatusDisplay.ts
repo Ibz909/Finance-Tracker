@@ -1,6 +1,6 @@
 import type { LucideIcon } from 'lucide-react';
 import { CircleAlert, CircleCheck, TriangleAlert } from 'lucide-react';
-import type { BudgetStatus } from './budgetProgress';
+import type { BudgetStatus } from '../../shared/finance/budgets';
 
 /** Words, icon and colours for each budget status, in one place. */
 export const STATUS_DISPLAY: Record<

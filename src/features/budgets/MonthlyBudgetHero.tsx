@@ -6,9 +6,9 @@ import type { Budget } from '../../models/budget';
 import type { MonthKey } from '../../utils/dates';
 import { formatMonthLabel } from '../../utils/dates';
 import { formatPence } from '../../utils/money';
-import type { MonthTiming } from './allowance';
-import { dailyAllowancePence } from './allowance';
-import type { BudgetProgress } from './budgetProgress';
+import type { MonthTiming } from '../../shared/finance/allowance';
+import { dailyAllowancePence } from '../../shared/finance/allowance';
+import type { BudgetProgress } from '../../shared/finance/budgets';
 import { BudgetStatusBadge } from './BudgetStatusBadge';
 import { STATUS_DISPLAY } from './budgetStatusDisplay';
 

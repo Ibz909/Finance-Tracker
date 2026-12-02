@@ -2,8 +2,8 @@ import { Metric, MetricList } from '../../components/ui/Metric';
 import type { MonthKey } from '../../utils/dates';
 import { formatMonthLabel } from '../../utils/dates';
 import { formatPence } from '../../utils/money';
-import type { RecurringPayment } from './projection';
-import { paymentTotals } from './projection';
+import type { RecurringPayment } from '../../shared/finance/recurringPayments';
+import { paymentTotals } from '../../shared/finance/recurringPayments';
 
 interface RecurringSummaryProps {
   month: MonthKey;

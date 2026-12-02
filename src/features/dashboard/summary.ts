@@ -1,6 +1,6 @@
 import type { Transaction } from '../../models/transaction';
 import type { MonthKey } from '../../utils/dates';
-import { isDateInMonth } from '../../utils/dates';
+import { cashFlow, savingsRate, transactionsInMonth } from '../../shared/finance/totals';
 import { sortByNewest } from '../transactions/transactionSelectors';
 
 export interface MonthSummary {
@@ -17,42 +17,20 @@ export interface MonthSummary {
   transactionCount: number;
 }
 
-export function transactionsInMonth(
-  transactions: readonly Transaction[],
-  month: MonthKey,
-): Transaction[] {
-  return transactions.filter((transaction) => isDateInMonth(transaction.date, month));
-}
-
-/** Totals for one calendar month. All arithmetic is in integer pence. */
+/** Totals for one calendar month, from the finance engine. All arithmetic is in integer pence. */
 export function summariseMonth(
   transactions: readonly Transaction[],
   month: MonthKey,
 ): MonthSummary {
-  let incomePence = 0;
-  let expensesPence = 0;
-  let transactionCount = 0;
-
-  for (const transaction of transactions) {
-    if (!isDateInMonth(transaction.date, month)) continue;
-    transactionCount++;
-    if (transaction.type === 'income') incomePence += transaction.amountPence;
-    else expensesPence += transaction.amountPence;
-  }
-
-  const netPence = incomePence - expensesPence;
+  const inMonth = transactionsInMonth(transactions, month);
+  const { incomePence, expensesPence, netPence } = cashFlow(inMonth);
   return {
     incomePence,
     expensesPence,
     netPence,
     savingsRate: savingsRate(netPence, incomePence),
-    transactionCount,
+    transactionCount: inMonth.length,
   };
-}
-
-export function savingsRate(netPence: number, incomePence: number): number | null {
-  if (incomePence <= 0) return null;
-  return Math.round((netPence / incomePence) * 1000) / 10;
 }
 
 /** The latest transactions dated within the month, newest first. */

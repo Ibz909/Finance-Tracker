@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { Transaction } from '../../models/transaction';
 import { makeTransaction } from '../../test/fixtures';
-import { recentTransactions, savingsRate, summariseMonth } from './summary';
+import { recentTransactions, summariseMonth } from './summary';
+import { savingsRate } from '../../shared/finance/totals';
 
 function income(amountPence: number, date: string, extra: Partial<Transaction> = {}) {
   return makeTransaction({ type: 'income', categoryId: 'salary', amountPence, date, ...extra });

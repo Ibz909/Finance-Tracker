@@ -1,12 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Transaction } from '../../models/transaction';
 import { makeBudget, makeTransaction } from '../../test/fixtures';
-import {
-  getBudgetProgress,
-  getBudgetStatus,
-  getMonthBudgets,
-  spentInMonth,
-} from './budgetProgress';
+import { getBudgetProgress, getBudgetStatus, getMonthBudgets, spentInMonth } from './budgets';
 
 function expense(amountPence: number, date: string, categoryId = 'food_groceries'): Transaction {
   return makeTransaction({ type: 'expense', amountPence, date, categoryId });

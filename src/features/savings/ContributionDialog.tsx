@@ -11,7 +11,7 @@ import type { ContributionDraft, ContributionKind, SavingsGoal } from '../../mod
 import { CONTRIBUTION_NOTE_MAX_LENGTH } from '../../models/savings';
 import { todayIsoDate } from '../../utils/dates';
 import { formatPence } from '../../utils/money';
-import { savedPence } from './goalProgress';
+import { savedPence } from '../../shared/finance/goals';
 import type { ContributionFormValues } from './savingsFormSchemas';
 import { contributionFormSchema } from './savingsFormSchemas';
 

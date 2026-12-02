@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
 import { getCategory } from '../../constants/categories';
 import type { Frequency } from '../../models/recurring';
-import type { RecurringPayment } from './projection';
+import type { RecurringPayment } from '../../shared/finance/recurringPayments';
 import { signedAmount } from './paymentDisplay';
-import { FREQUENCY_LABELS } from './schedule';
+import { FREQUENCY_LABELS } from '../../shared/finance/schedule';
 
 interface PaymentRowProps {
   payment: RecurringPayment;
