@@ -18,67 +18,43 @@ import {
   Sparkles,
   UtensilsCrossed,
 } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import type { Category } from '../models/category';
 import type { TransactionType } from '../models/primitives';
+import type { DefaultCategoryId } from '../shared/categories';
+import { CATEGORY_DEFINITIONS } from '../shared/categories';
+
+const ICONS: Record<DefaultCategoryId, LucideIcon> = {
+  food_groceries: ShoppingCart,
+  restaurants_takeaways: UtensilsCrossed,
+  transport: Bus,
+  shopping: ShoppingBag,
+  bills_utilities: Lightbulb,
+  rent_housing: House,
+  entertainment: Clapperboard,
+  subscriptions: Repeat,
+  health_fitness: Dumbbell,
+  travel: Plane,
+  education: GraduationCap,
+  other_expense: CircleEllipsis,
+  salary: Briefcase,
+  freelance: Laptop,
+  side_income: Sparkles,
+  gifts: Gift,
+  refunds: RotateCcw,
+  other_income: Banknote,
+};
 
 /**
- * Default categories. IDs are stable storage keys: never change or reuse
- * one, or existing transactions would point at the wrong category.
+ * Default categories with their icons, for the UI. The data itself lives in
+ * `shared/categories.ts`, which the finance engine uses without React.
  */
-export const DEFAULT_CATEGORIES = [
-  // Expenses
-  {
-    id: 'food_groceries',
-    label: 'Food & Groceries',
-    type: 'expense',
-    icon: ShoppingCart,
-    color: 'chart-1',
-  },
-  {
-    id: 'restaurants_takeaways',
-    label: 'Restaurants & Takeaways',
-    type: 'expense',
-    icon: UtensilsCrossed,
-    color: 'chart-2',
-  },
-  { id: 'transport', label: 'Transport', type: 'expense', icon: Bus, color: 'chart-3' },
-  { id: 'shopping', label: 'Shopping', type: 'expense', icon: ShoppingBag, color: 'chart-4' },
-  {
-    id: 'bills_utilities',
-    label: 'Bills & Utilities',
-    type: 'expense',
-    icon: Lightbulb,
-    color: 'chart-5',
-  },
-  { id: 'rent_housing', label: 'Rent & Housing', type: 'expense', icon: House, color: 'chart-6' },
-  {
-    id: 'entertainment',
-    label: 'Entertainment',
-    type: 'expense',
-    icon: Clapperboard,
-    color: 'chart-7',
-  },
-  { id: 'subscriptions', label: 'Subscriptions', type: 'expense', icon: Repeat, color: 'chart-8' },
-  {
-    id: 'health_fitness',
-    label: 'Health & Fitness',
-    type: 'expense',
-    icon: Dumbbell,
-    color: 'chart-9',
-  },
-  { id: 'travel', label: 'Travel', type: 'expense', icon: Plane, color: 'chart-10' },
-  { id: 'education', label: 'Education', type: 'expense', icon: GraduationCap, color: 'chart-11' },
-  { id: 'other_expense', label: 'Other', type: 'expense', icon: CircleEllipsis, color: 'chart-12' },
-  // Income
-  { id: 'salary', label: 'Salary', type: 'income', icon: Briefcase, color: 'chart-1' },
-  { id: 'freelance', label: 'Freelance', type: 'income', icon: Laptop, color: 'chart-3' },
-  { id: 'side_income', label: 'Side Income', type: 'income', icon: Sparkles, color: 'chart-5' },
-  { id: 'gifts', label: 'Gifts', type: 'income', icon: Gift, color: 'chart-7' },
-  { id: 'refunds', label: 'Refunds', type: 'income', icon: RotateCcw, color: 'chart-9' },
-  { id: 'other_income', label: 'Other Income', type: 'income', icon: Banknote, color: 'chart-12' },
-] as const satisfies readonly Category[];
+export const DEFAULT_CATEGORIES: readonly Category[] = CATEGORY_DEFINITIONS.map((c) => ({
+  ...c,
+  icon: ICONS[c.id],
+}));
 
-export type DefaultCategoryId = (typeof DEFAULT_CATEGORIES)[number]['id'];
+export type { DefaultCategoryId };
 
 const CATEGORY_BY_ID = new Map<string, Category>(DEFAULT_CATEGORIES.map((c) => [c.id, c]));
 
