@@ -3,7 +3,7 @@ import type { Transaction } from '../../models/transaction';
 import type { IsoDate, MonthKey } from '../../utils/dates';
 import { getMonthBounds, shiftMonth, toMonthKey } from '../../utils/dates';
 import { duePayments, paymentTotals } from './recurringPayments';
-import { flowOf } from './totals';
+import { netSpending, spendingEffect } from './totals';
 
 export interface ForecastMonth {
   month: MonthKey;
@@ -63,12 +63,12 @@ export function forecastCashFlow({
     if (!history.has(toMonthKey(t.date))) continue;
     hasSpendingHistory = true;
     // Recurring payments are projected from their schedules instead.
-    if (flowOf(t) === 'expense' && t.recurringScheduleId === undefined) {
-      otherSpending += t.amountPence;
-    }
+    if (t.recurringScheduleId === undefined) otherSpending += spendingEffect(t);
   }
   const estimate =
-    hasSpendingHistory && historyMonths > 0 ? Math.round(otherSpending / historyMonths) : null;
+    hasSpendingHistory && historyMonths > 0
+      ? Math.round(netSpending(otherSpending) / historyMonths)
+      : null;
 
   const months = Array.from({ length: monthsAhead }, (_, i) => {
     const month = shiftMonth(thisMonth, i + 1);

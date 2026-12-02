@@ -1,7 +1,7 @@
 import type { Transaction } from '../../models/transaction';
 import type { MonthKey } from '../../utils/dates';
 import { shiftMonth, toMonthKey } from '../../utils/dates';
-import { flowOf } from './totals';
+import { flowOf, netSpending, spendingEffect } from './totals';
 
 /** The `count` calendar months ending with `end`, oldest first. */
 export function monthsEndingAt(end: MonthKey, count: number): MonthKey[] {
@@ -28,14 +28,16 @@ export function monthlyTotals(
     const bucket = totals.get(toMonthKey(t.date));
     if (!bucket) continue;
     if (flowOf(t) === 'income') bucket.incomePence += t.amountPence;
-    else bucket.expensesPence += t.amountPence;
+    // Raw here; refunds may take a month below zero, which is clamped below.
+    bucket.expensesPence += spendingEffect(t);
   }
   return months.map((month) => {
     const { incomePence, expensesPence } = totals.get(month) ?? {
       incomePence: 0,
       expensesPence: 0,
     };
-    return { month, incomePence, expensesPence, netPence: incomePence - expensesPence };
+    const net = netSpending(expensesPence);
+    return { month, incomePence, expensesPence: net, netPence: incomePence - net };
   });
 }
 

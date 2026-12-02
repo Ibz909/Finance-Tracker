@@ -2,7 +2,7 @@ import type { Transaction } from '../../models/transaction';
 import type { MonthKey } from '../../utils/dates';
 import { toMonthKey } from '../../utils/dates';
 import type { CashFlow } from './totals';
-import { cashFlow, flowOf, transactionsInMonth } from './totals';
+import { cashFlow, spendingEffect, transactionsInMonth } from './totals';
 
 export interface CategorySpend {
   categoryId: string;
@@ -13,7 +13,9 @@ export interface CategorySpend {
 
 /**
  * Spending per category across the months, largest first (ties by ID, so
- * the order is always the same). Income is excluded.
+ * the order is always the same). Refunds reduce their category; a category
+ * refunded down to £0 or below is left out. Income and transfers are excluded.
+ * `totalPence` is the sum of the categories listed, so shares add up.
  */
 export function spendingByCategory(
   transactions: readonly Transaction[],
@@ -21,15 +23,16 @@ export function spendingByCategory(
 ): { totalPence: number; categories: CategorySpend[] } {
   const inRange = new Set(months);
   const byCategory = new Map<string, number>();
-  let totalPence = 0;
 
   for (const t of transactions) {
-    if (flowOf(t) !== 'expense' || !inRange.has(toMonthKey(t.date))) continue;
-    byCategory.set(t.categoryId, (byCategory.get(t.categoryId) ?? 0) + t.amountPence);
-    totalPence += t.amountPence;
+    const effect = spendingEffect(t);
+    if (effect === 0 || !inRange.has(toMonthKey(t.date))) continue;
+    byCategory.set(t.categoryId, (byCategory.get(t.categoryId) ?? 0) + effect);
   }
 
-  const categories = [...byCategory.entries()]
+  const spent = [...byCategory.entries()].filter(([, amount]) => amount > 0);
+  const totalPence = spent.reduce((sum, [, amount]) => sum + amount, 0);
+  const categories = spent
     .map(([categoryId, amount]) => ({
       categoryId,
       totalPence: amount,

@@ -44,7 +44,7 @@ export function planImport(text: string, existing: readonly Transaction[]): Plan
   if (missing.length > 0) {
     return {
       ok: false,
-      error: `The file is missing ${missing.length === 1 ? 'the column' : 'these columns'}: ${listWords(missing)}. The first row must name the columns ${listWords(CSV_COLUMNS.slice(0, -1))}, plus Notes if you like.`,
+      error: `The file is missing ${missing.length === 1 ? 'the column' : 'these columns'}: ${listWords(missing)}. The first row must name the columns ${listWords(REQUIRED_COLUMNS)}. ${listWords(CSV_COLUMNS.filter((c) => !(REQUIRED_COLUMNS as readonly string[]).includes(c)))} are optional.`,
     };
   }
   if (dataRows.length === 0) return { ok: false, error: 'The file has no transactions to import.' };

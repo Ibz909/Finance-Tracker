@@ -150,9 +150,9 @@ describe('transactionsToCsv', () => {
 
     expect(csv).toBe(
       [
-        'Date,Type,Amount,Category,Description,Notes',
-        '2026-11-01,income,2650.00,Salary,Salary,',
-        '2026-11-04,expense,42.80,Restaurants & Takeaways,"Dinner, ""Luigi\'s""",\'=cheeky',
+        'Date,Type,Amount,Category,Description,Notes,Merchant,Kind',
+        '2026-11-01,income,2650.00,Salary,Salary,,,',
+        '2026-11-04,expense,42.80,Restaurants & Takeaways,"Dinner, ""Luigi\'s""",\'=cheeky,,',
         '',
       ].join('\r\n'),
     );

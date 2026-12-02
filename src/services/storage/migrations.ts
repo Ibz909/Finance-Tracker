@@ -11,11 +11,15 @@ export type Migration = (data: unknown) => unknown;
  *   1 → 2  Budgets added: start with an empty list.
  *   2 → 3  Recurring schedules added: start with an empty list.
  *   3 → 4  Savings goals and their contributions added: start empty.
+ *   4 → 5  Transactions gain optional `kind` (refund, transfer) and
+ *          `merchant`. Existing records need no change: absent means an
+ *          ordinary transaction with no merchant.
  */
 export const MIGRATIONS: Readonly<Record<number, Migration>> = {
   1: (data) => (isRecord(data) ? { ...data, budgets: [] } : data),
   2: (data) => (isRecord(data) ? { ...data, recurringSchedules: [] } : data),
   3: (data) => (isRecord(data) ? { ...data, savingsGoals: [], goalContributions: [] } : data),
+  4: (data) => data,
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {

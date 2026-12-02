@@ -1,12 +1,12 @@
 import { Repeat } from 'lucide-react';
 import { CategoryIcon } from '../../components/ui/CategoryIcon';
 import { RowMenu } from '../../components/ui/RowMenu';
-import { getCategory } from '../../constants/categories';
 import type { Transaction } from '../../models/transaction';
 import type { IsoDate } from '../../utils/dates';
 import { formatDayHeading, formatDisplayDate } from '../../utils/dates';
 import { formatPence, formatSignedPence } from '../../utils/money';
 import { groupByDate, totalsOf } from './transactionSelectors';
+import { isIncome, transactionDetail, transactionKindWords } from './transactionDisplay';
 
 interface TransactionListProps {
   transactions: readonly Transaction[];
@@ -86,7 +86,8 @@ function TransactionRow({
 }) {
   const { description, categoryId, date, type, amountPence, isDemo, recurringScheduleId } =
     transaction;
-  const isIncome = type === 'income';
+  const positive = isIncome(transaction);
+  const isIn = type === 'income';
 
   return (
     <tr className="border-b border-border">
@@ -97,7 +98,7 @@ function TransactionRow({
             {/* Text wraps rather than truncating, so nothing is cut off on narrow screens. */}
             <p className="break-words text-foreground">{description}</p>
             <p className="text-xs text-muted-foreground">
-              {getCategory(categoryId)?.label ?? 'Unknown category'}
+              {transactionDetail(transaction)}
               {recurringScheduleId && (
                 <>
                   {' · '}
@@ -117,11 +118,11 @@ function TransactionRow({
       </td>
       <td
         className={`py-2.5 pl-3 text-right font-medium whitespace-nowrap ${
-          isIncome ? 'text-positive' : 'text-foreground'
+          positive ? 'text-positive' : 'text-foreground'
         }`}
       >
-        {formatSignedPence(amountPence, isIncome ? 'in' : 'out')}
-        <span className="sr-only">{isIncome ? ' income' : ' expense'}</span>
+        {formatSignedPence(amountPence, isIn ? 'in' : 'out')}
+        <span className="sr-only"> {transactionKindWords(transaction)}</span>
       </td>
       <td className="py-1 pl-1 text-right">
         <RowMenu

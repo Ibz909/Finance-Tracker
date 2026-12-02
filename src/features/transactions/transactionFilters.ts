@@ -3,6 +3,7 @@ import type { Transaction } from '../../models/transaction';
 import type { IsoDate, MonthKey } from '../../utils/dates';
 import { isDateInMonth, isDateInRange, isValidIsoDate, isValidMonthKey } from '../../utils/dates';
 import { sortByNewest } from './transactionSelectors';
+import { flowOf } from '../../shared/finance/totals';
 
 export const TYPE_FILTERS = ['all', 'income', 'expense'] as const;
 export type TypeFilter = (typeof TYPE_FILTERS)[number];
@@ -66,8 +67,18 @@ type Predicate = (t: Transaction) => boolean;
 function predicatesFor(filters: TransactionFilters): Predicate[] {
   const predicates: Predicate[] = [];
   const query = normalise(filters.query);
-  if (query) predicates.push((t) => normalise(t.description).includes(query));
-  if (filters.type !== 'all') predicates.push((t) => t.type === filters.type);
+  if (query) {
+    predicates.push(
+      (t) =>
+        normalise(t.description).includes(query) || normalise(t.merchant ?? '').includes(query),
+    );
+  }
+  // "Income" is real income; "Expenses" is spending and the refunds set against
+  // it. Transfers are neither, so they show only under "All".
+  if (filters.type === 'income') predicates.push((t) => flowOf(t) === 'income');
+  if (filters.type === 'expense') {
+    predicates.push((t) => flowOf(t) === 'expense' || flowOf(t) === 'refund');
+  }
   if (filters.categoryId) predicates.push((t) => t.categoryId === filters.categoryId);
   // A month applies only when no custom range is set.
   const { month } = filters;

@@ -1,6 +1,9 @@
 import type { LucideIcon } from 'lucide-react';
 import type { TransactionType } from './primitives';
 
+/** Income and expense categories, plus the one Transfer category. */
+export type CategoryType = TransactionType | 'transfer';
+
 /** The category palette, matching `--chart-1` … `--chart-12` in index.css. */
 export const CATEGORY_COLORS = [
   'chart-1',
@@ -26,7 +29,7 @@ export type CategoryColor = (typeof CATEGORY_COLORS)[number];
 export interface Category {
   id: string;
   label: string;
-  type: TransactionType;
+  type: CategoryType;
   icon: LucideIcon;
   color: CategoryColor;
 }

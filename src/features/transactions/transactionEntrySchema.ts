@@ -4,7 +4,7 @@ import { frequencySchema } from '../../models/recurring';
 import type { TransactionDraft } from '../../models/transaction';
 import { recurringFormSchema } from '../recurring/recurringFormSchema';
 import type { TransactionFormValues } from './transactionFormSchema';
-import { transactionFormSchema } from './transactionFormSchema';
+import { FORM_ENTRY_TYPES, transactionFormSchema } from './transactionFormSchema';
 
 /**
  * The Add transaction form: a one-off transaction, or, with "Make this
@@ -33,10 +33,12 @@ const ENTRY_FIELD_FOR: Partial<Record<string, keyof TransactionEntryValues>> = {
  */
 export const transactionEntrySchema = z
   .object({
-    type: z.enum(['income', 'expense']),
+    type: z.enum(FORM_ENTRY_TYPES),
+    direction: z.enum(['in', 'out']),
     amount: z.string(),
     categoryId: z.string(),
     description: z.string(),
+    merchant: z.string(),
     date: z.string(),
     notes: z.string(),
     repeats: z.boolean(),
@@ -44,7 +46,9 @@ export const transactionEntrySchema = z
     endDate: z.string(),
   })
   .transform((values, ctx): TransactionEntry => {
-    const result = values.repeats
+    // Only ordinary income and expenses can repeat; the form hides the switch otherwise.
+    const repeats = values.repeats && (values.type === 'income' || values.type === 'expense');
+    const result = repeats
       ? recurringFormSchema.safeParse({ ...values, startDate: values.date })
       : transactionFormSchema.safeParse(values);
     if (!result.success) {
@@ -58,7 +62,7 @@ export const transactionEntrySchema = z
       }
       return z.NEVER;
     }
-    return values.repeats
+    return repeats
       ? { kind: 'recurring', draft: result.data as RecurringDraft }
       : { kind: 'once', draft: result.data as TransactionDraft };
   });

@@ -71,9 +71,9 @@ describe('Exporting', () => {
     // Blob.text() decodes as UTF-8, which drops the byte-order mark.
     expect(await downloadedText()).toBe(
       [
-        HEADER,
-        '2026-11-01,income,2650.00,Salary,Salary,',
-        '2026-11-04,expense,62.40,Food & Groceries,Weekly shop,',
+        `${HEADER},Merchant,Kind`,
+        '2026-11-01,income,2650.00,Salary,Salary,,,',
+        '2026-11-04,expense,62.40,Food & Groceries,Weekly shop,,,',
         '',
       ].join('\r\n'),
     );
