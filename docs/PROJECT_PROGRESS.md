@@ -40,6 +40,17 @@ _Updated 2 Dec 2026 (revision 2: zero-cost requirement)._
 
 - **1a, finance engine (built, in review):** `src/shared/finance` now holds every calculation (totals, trends, category spending, month comparison, budgets, allowance, goals, recurring schedule and payments, and an informational cash-flow forecast) as pure functions in whole pence. Category data was split from the icons into `src/shared/categories.ts`. Pages now call the engine. No figures changed: all existing tests pass unchanged, with 21 new edge-case and guard tests (826 in total).
 
+- **1b, transfers, refunds and merchant (built, in review):**
+  - Storage version 5 adds optional `kind` (refund, transfer) and `merchant` fields. Existing records need no change.
+  - A new Transfer category.
+  - The engine's single classifier now treats refunds as negative spending in the month they arrive, never below £0, and excludes transfers from income, spending, budgets and the forecast.
+  - The form offers Expense / Income / Refund / Transfer (with a direction) and an optional merchant.
+  - Lists show "Uniqlo · Refund · Shopping" or "Transfer out".
+  - The Expenses filter includes refunds; transfers appear only under All. Search matches the merchant.
+  - CSV gains optional Merchant and Kind columns, and older files still import.
+  - 854 tests.
+  - Known behaviour: a day or period containing only refunds shows £0.00 spending, not a positive figure.
+
 ## Decisions pending
 
 None. Phase 1 is ready to plan in detail.
