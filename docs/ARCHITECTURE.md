@@ -1,0 +1,119 @@
+# PencePlot: architecture
+
+Status: proposal for approval. Nothing here is built yet.
+
+**Revision 2 (2 Dec 2026): zero-cost requirement.** The ongoing cost must be £0, and any service that could bill is excluded. This supersedes revision 1's paid Anthropic API, Render/Express options and spend-based circuit breaker. The changes are recorded in the change log at the end.
+
+## 1. Principles
+
+1. **Local-first.** Personal records stay in the browser. The app works fully with no backend and no AI.
+2. **Code calculates, AI explains.** Every figure comes from a tested, deterministic engine. The model chooses tools and writes words. The figures shown come from tool results, not from the model's prose.
+3. **£0 to run, and failure is safe.** Every service is on a free plan that rejects excess use instead of billing it. When a limit is reached, the feature says so and the rest of the app keeps working.
+4. **The public demo uses synthetic data, held on the server.** Cloud AI in the demo reads a fictional dataset that the backend generates itself. No visitor's records are needed.
+5. **Small.** One Worker, no microservices, no accounts, no permanent cloud storage of financial records.
+
+## 2. Component diagram
+
+```mermaid
+flowchart LR
+  subgraph Pages["GitHub Pages (static, free)"]
+    UI[React UI]
+    Engine[Finance engine<br/>pure TS, shared]
+    Repo[(localStorage<br/>personal data)]
+    DemoRepo[(localStorage<br/>demo data, separate key)]
+    UI --> Engine
+    UI --> Repo
+    UI --> DemoRepo
+  end
+
+  subgraph Worker["Cloudflare Worker (Free plan), Hono"]
+    API["/api/v1<br/>validation, limits, errors"]
+    AISvc[AI service<br/>provider interface]
+    Tools[Read-only tools<br/>on the synthetic dataset]
+    Synth[Synthetic dataset<br/>same generator as the demo]
+    BankSim[Simulated bank<br/>signed webhooks]
+    Events[(KV: pending events,<br/>usage counters; TTL)]
+    API --> AISvc --> Tools --> Synth
+    API --> BankSim --> Events
+  end
+
+  UI -- "demo questions, short typed text" --> API
+  AISvc --> WAI[Workers AI binding<br/>10k neurons/day free]
+  AISvc --> MockAI[Mock provider<br/>tests only]
+  API -. optional .-> Plaid[Plaid Sandbox<br/>free, optional adapter]
+```
+
+## 3. Decisions that stay valid (from revision 1)
+
+- React 19, TypeScript, Tailwind CSS, Vite, GitHub Pages and localStorage, with IndexedDB deferred.
+- Hono as the backend framework. It now also runs on the chosen host, Cloudflare Workers.
+- A consolidated finance engine (`src/domain/finance`) and shared Zod schemas (`src/shared`).
+- An AI provider interface with a mock provider, plus validated structured outputs.
+- Read-only, allow-listed tools; capped tool rounds; model output rendered as plain text.
+- JSON backup and restore; a CSP before rendering model output; OpenAPI generated from the Zod schemas.
+
+## 4. Decisions that change
+
+| Before (revision 1)                                       | Now                                                                                                                                                                       | Why                                                                                                                                                |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Anthropic Haiku (paid API)                                | **Cloudflare Workers AI**, free 10,000 neurons a day; model chosen by evaluation (section 6)                                                                              | Free allocation that fails instead of billing; no API key (it uses a binding)                                                                      |
+| Hosting: Workers or Render                                | **Cloudflare Workers Free**                                                                                                                                               | 100,000 requests a day, then rejected with error 1027; no sleep; HTTPS                                                                             |
+| Tools run in the browser on the user's data               | **Demo:** tools run on the server against a server-generated synthetic dataset. **Personal-data AI:** deferred, needs separate approval.                                  | No personal data leaves the browser; simpler and safer; matches "prefer server-controlled synthetic datasets"                                      |
+| Session tokens, optional Turnstile, spend circuit breaker | Per-IP and per-session limits, input and output caps, a daily neuron budget guard, graceful exhaustion messages                                                           | Workers AI already hard-stops at the free limit; no money to protect, only availability                                                            |
+| Plaid Sandbox as the main banking integration             | **Self-built simulated bank first** (fully free, controlled, GBP). Plaid Sandbox as an optional, clearly labelled second adapter if UK Transactions support is confirmed. | Plaid's docs don't confirm Transactions for UK sandbox institutions; our own simulator demonstrates signatures, idempotency and retries end to end |
+| Demo data mixed into personal data (flagged `isDemo`)     | **A separate demo dataset and mode**, under its own storage key                                                                                                           | A demo can never overwrite or mingle with personal records                                                                                         |
+
+## 5. Backend (one Worker)
+
+```
+server/
+  src/
+    app.ts                Hono app: routes + middleware
+    env.ts                typed bindings (AI, KV), validated vars
+    middleware/           requestId, securityHeaders, cors (Pages origin only), bodyLimit, rateLimit, errorHandler
+    routes/v1/            health, ai (insights, chat, parse-transaction, categorise), bank (simulator), webhooks
+    services/ai/          AiProvider interface; workersAiProvider; mockProvider; prompts; output schemas
+    services/tools/       tool registry: definitions, arg schemas, handlers on the synthetic dataset
+    services/bank/        BankingProvider interface; simulatedBank; plaidSandbox (optional, later)
+    lib/                  errors, redacting logger, ids, hmac
+  wrangler.toml           AI binding, KV namespace; no paid features
+  test/                   Vitest against the mock provider
+```
+
+- **Local development:** `wrangler dev` runs the Worker. The Workers AI binding calls Cloudflare even in local development, so it uses the same free allocation. Tests use the mock provider and make no calls.
+- **Secrets:** none are needed for Workers AI. The simulated bank's webhook signing key is a Worker secret, and Plaid sandbox keys (if adopted) would be too. Nothing secret goes into `VITE_*` variables.
+
+## 6. Workers AI model shortlist (verified 2 Dec 2026)
+
+Rates are in neurons per million tokens. The free allocation is 10,000 neurons a day.
+
+| Model                                          | Function calling | Structured output                | Context | Input / output rate | Notes                                                                                                                                  |
+| ---------------------------------------------- | ---------------- | -------------------------------- | ------- | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `@cf/openai/gpt-oss-20b`                       | Yes              | `response_format`                | 128K    | 18,182 / 27,273     | Cheapest tool-capable option; reasoning effort adjustable                                                                              |
+| `@cf/meta/llama-4-scout-17b-16e-instruct`      | Yes              | `guided_json`, `response_format` | 131K    | 24,545 / 77,273     | Llama 4 licence                                                                                                                        |
+| `@cf/mistralai/mistral-small-3.1-24b-instruct` | Yes              | `guided_json`                    | 128K    | 31,876 / 50,488     |                                                                                                                                        |
+| `@cf/openai/gpt-oss-120b`                      | Yes              | `response_format`                | 128K    | 31,818 / 68,182     | Stronger, about 1.8× the cost                                                                                                          |
+| `@cf/meta/llama-3.3-70b-instruct-fp8-fast`     | Yes              | JSON mode                        | 24K     | 26,668 / 204,805    | Expensive output; small context                                                                                                        |
+| Excluded                                       |                  |                                  |         |                     | `qwen3-30b-a3b-fp8` and `llama-3.1-8b-instruct-fp8` are deprecated; `gemma-3-12b-it` and `hermes-2-pro` are no longer in the catalogue |
+
+Sources: [Workers AI pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/), [model catalogue](https://developers.cloudflare.com/workers-ai/models/), [function calling](https://developers.cloudflare.com/workers-ai/features/function-calling/), [JSON mode](https://developers.cloudflare.com/workers-ai/features/json-mode/).
+
+The plan is to evaluate the top three on about 30 synthetic scenarios (tool choice, figures cited correctly, JSON validity, parsing accuracy, neurons used), then pick one default and one fallback. The likely default is `gpt-oss-20b`.
+
+## 7. Abuse prevention and usage limits (all £0)
+
+| Control         | Implementation                                                                                                                                              |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Daily AI budget | KV counter of estimated neurons (from the token counts each call reports). Stop serving at about 9,000 a day, leaving headroom below the 10,000 hard limit. |
+| Per-IP          | Rate Limiting binding if available on Free (to be confirmed when built); otherwise a KV counter with a TTL                                                  |
+| Per-session     | Anonymous random id in the browser; for example 10 AI requests per hour (easy to bypass, so a courtesy limit only)                                          |
+| Request shape   | Body ≤ 8 KB; typed text ≤ 300 characters; ≤ 6 turns of history; ≤ 3 tool rounds; output token cap per route                                                 |
+| Concurrency     | One AI request in flight per session (client-enforced; the server limits above are the real control)                                                        |
+| Exhaustion      | Return `503 AI_UNAVAILABLE` with a reason ("daily demo AI allowance used; resets 00:00 UTC"). The UI shows deterministic summaries, labelled as such.       |
+
+KV free limits are 1,000 writes a day, failing with an error when exceeded, so counters must be written sparingly (about 1–2 writes per AI request). This fits within the budget of about 40 assistant questions a day.
+
+## 8. Change log
+
+- **Revision 1 (2 Dec 2026):** initial Phase 0 proposal, with the Anthropic API, Hono or Express, and Render or Workers.
+- **Revision 2 (2 Dec 2026):** zero-cost requirement. The changes are listed in section 4.

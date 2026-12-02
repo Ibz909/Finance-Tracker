@@ -1,0 +1,65 @@
+# PencePlot: project progress
+
+_Updated 2 Dec 2026 (revision 2: zero-cost requirement)._
+
+## Current phase
+
+**Phase 0: audit and planning.** Complete. Revision 2 was approved by the owner on 2 Dec 2026. No application code has been changed. Phase 1 starts once the pending decisions below are made.
+
+## Completed
+
+- Earlier work (before this project): Phases 1–4 of the original build and the full redesign (PRs #1–#38). The app is live at https://ibz909.github.io/PencePlot/.
+- Phase 0 docs: PROJECT_AUDIT, ARCHITECTURE, DATA_FLOW, DEVELOPMENT_PLAN, RISK_REGISTER (including legal notes), this file.
+- Revision 2 (zero-cost) applied to ARCHITECTURE, DATA_FLOW, DEVELOPMENT_PLAN, RISK_REGISTER and this file. The audit findings are preserved.
+
+## Key findings
+
+- Client-only, local-first app. Data is integer pence. Zod-validated localStorage with migrations (schema v4). 805 tests in 69 files.
+- Gaps:
+  - no backend
+  - calculations spread across seven modules
+  - no transfers, refunds or accounts
+  - no JSON backup
+  - no CSP
+- `npm audit`: 1 dev-only critical advisory (`cross-spawn` through ESLint).
+
+## Decisions made
+
+- Keep React 19, TypeScript, Tailwind, Vite, localStorage (IndexedDB deferred), and GitHub Pages.
+- **Revision 2 (approved 2 Dec 2026): £0 operating cost; no paid or auto-billing services.**
+  - Backend: Hono on Cloudflare Workers Free.
+  - AI: Workers AI free allocation (10,000 neurons a day; fails rather than bills). The model is chosen by evaluation: gpt-oss-20b, Llama 4 Scout, Mistral Small 3.1, with gpt-oss-120b as fallback.
+  - Storage: Workers KV with a TTL, for counters and pending events only.
+  - Banking: self-built simulator first, Plaid Sandbox optional.
+  - Cloud AI runs on server-side synthetic demo data only. AI on personal data is deferred.
+  - A separate demo mode and storage key, so demo data never touches personal records.
+- **Phase 1 model additions (owner, 2 Dec 2026):** transfers, refunds and a merchant field, through migration v5. Accounts and categorisation rules are deferred (rules to Phase 3, accounts to Phase 5 if needed).
+- Withdrawn (revision 1): the Anthropic paid API, Render/Express, the monetary circuit breaker, and tools running in the browser on personal data.
+
+## Decisions pending
+
+None. Phase 1 is ready to plan in detail.
+
+## Known issues
+
+- See RISK_REGISTER: S1–S13, P1–P10, D1–D6.
+
+## Tests completed
+
+- Phase 0 is docs only, so no code tests ran. The baseline on main is `npm run check` passing, 805 tests.
+
+## External configuration required (later phases, not yet requested)
+
+- A free Cloudflare account on the Workers Free plan (Phase 2/3). **No payment method.** Check at signup whether one is asked for.
+- Optional free Plaid account, Sandbox keys only (Phase 5).
+- No API keys for AI: Workers AI uses a binding.
+
+## Next recommended step
+
+Phase 1:
+
+- Consolidate the finance engine into shared code, with edge-case tests.
+- Add JSON backup and restore.
+- Add a separate demo mode and storage key.
+- Move the demo generator into shared code.
+- Add transfers, refunds and a merchant field (migration v5).
