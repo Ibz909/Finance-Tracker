@@ -4,13 +4,17 @@ import { Link } from 'react-router';
 import { Button } from '../../components/ui/Button';
 import { CategoryIcon } from '../../components/ui/CategoryIcon';
 import { RowMenu } from '../../components/ui/RowMenu';
-import { getCategory } from '../../constants/categories';
 import { useTransactionDialog } from '../../hooks/useTransactionDialog';
 import type { Transaction } from '../../models/transaction';
 import type { MonthKey } from '../../utils/dates';
 import { formatDisplayDate, formatMonthLabel } from '../../utils/dates';
 import { formatSignedPence } from '../../utils/money';
 import { DeleteTransactionDialog } from '../transactions/DeleteTransactionDialog';
+import {
+  isIncome,
+  transactionDetail,
+  transactionKindWords,
+} from '../transactions/transactionDisplay';
 
 interface RecentTransactionsProps {
   transactions: readonly Transaction[];
@@ -104,7 +108,8 @@ function TransactionRow({
 }) {
   const { description, categoryId, date, type, amountPence, isDemo, recurringScheduleId } =
     transaction;
-  const isIncome = type === 'income';
+  const positive = isIncome(transaction);
+  const isIn = type === 'income';
   const dateText = <time dateTime={date}>{formatDisplayDate(date)}</time>;
 
   return (
@@ -117,7 +122,7 @@ function TransactionRow({
           <div className="min-w-0">
             <p className="break-words text-foreground">{description}</p>
             <p className="text-xs text-muted-foreground">
-              {getCategory(categoryId)?.label ?? 'Unknown category'}
+              {transactionDetail(transaction)}
               {recurringScheduleId && (
                 <>
                   {' · '}
@@ -135,11 +140,11 @@ function TransactionRow({
       </td>
       <td
         className={`py-2.5 pl-3 text-right font-medium whitespace-nowrap ${
-          isIncome ? 'text-positive' : 'text-foreground'
+          positive ? 'text-positive' : 'text-foreground'
         }`}
       >
-        {formatSignedPence(amountPence, isIncome ? 'in' : 'out')}
-        <span className="sr-only">{isIncome ? ' income' : ' expense'}</span>
+        {formatSignedPence(amountPence, isIn ? 'in' : 'out')}
+        <span className="sr-only"> {transactionKindWords(transaction)}</span>
       </td>
       <td className="py-1 pl-1 text-right">
         <RowMenu
