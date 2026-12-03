@@ -51,6 +51,17 @@ _Updated 2 Dec 2026 (revision 2: zero-cost requirement)._
   - 854 tests.
   - Known behaviour: a day or period containing only refunds shows £0.00 spending, not a positive figure.
 
+- **1c, JSON backup and restore (built, in review):**
+  - Settings → Your data gains "Download backup" and "Restore from backup".
+  - A backup is one JSON file (format `penceplot-backup`, storage version, export time, app version) with all your own records. Demo data is never included.
+  - Restoring runs the file through the same validation and migrations as loading, so older backups upgrade and damaged records are reported, not restored. Files over 10 MB are refused.
+  - A preview shows the date and counts, then you choose:
+    - **Add to my data** (the default): skips records you already have, by ID, identical transaction or budget category.
+    - **Replace my data**: downloads a "before-restore" copy of your current data first, then replaces it. Loaded demo data stays.
+  - Recurring payments that fell due are added after a restore.
+  - The reset warning now points to the backup.
+  - 878 tests.
+
 ## Decisions pending
 
 None. Phase 1 is ready to plan in detail.

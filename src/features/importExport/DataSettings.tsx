@@ -1,11 +1,26 @@
-import { Database, Download, Upload } from 'lucide-react';
+import { ArchiveRestore, Database, Download, FileDown, Upload } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { Button } from '../../components/ui/Button';
 import { useAppData, useClock } from '../../hooks/useAppData';
 import { useToast } from '../../hooks/useToast';
+import type { RestoreMode } from '../../hooks/useBackupActions';
+import { useBackupActions } from '../../hooks/useBackupActions';
 import { useTransactionActions } from '../../hooks/useTransactionActions';
+import type { AppData } from '../../models/appData';
 import { SettingRow, SettingsSection } from '../settings/SettingsLayout';
-import { todayIsoDate } from '../../utils/dates';
+import { nowIsoDateTime, todayIsoDate } from '../../utils/dates';
+import {
+  backupFileName,
+  countRecords,
+  createBackup,
+  describeCounts,
+  MAX_BACKUP_BYTES,
+  parseBackup,
+  totalRecords,
+  withoutDemo,
+} from './backup';
+import type { RestoreDialogState } from './RestoreDialog';
+import { RestoreDialog } from './RestoreDialog';
 import { downloadTextFile, exportFileName } from './download';
 import type { ImportDialogState } from './ImportDialog';
 import { ImportDialog } from './ImportDialog';
@@ -26,8 +41,65 @@ function storedSummary(counts: readonly (readonly [number, string])[]): string {
 
 /** Settings section for exporting all transactions and importing a CSV file. */
 export function DataSettings() {
-  const { transactions, budgets, recurringSchedules, savingsGoals } = useAppData();
+  const data = useAppData();
+  const { transactions, budgets, recurringSchedules, savingsGoals } = data;
   const { importTransactions } = useTransactionActions();
+  const { restore } = useBackupActions();
+  const backupInput = useRef<HTMLInputElement>(null);
+  const [restoreDialog, setRestoreDialog] = useState<RestoreDialogState>({ status: 'closed' });
+  // Only your own records are backed up: demo data never is.
+  const ownRecords = totalRecords(countRecords(withoutDemo(data)));
+
+  function downloadBackup(label?: string) {
+    const date = clock();
+    const backup = createBackup(data, nowIsoDateTime(date), __APP_VERSION__);
+    downloadTextFile(
+      backupFileName(todayIsoDate(date), label),
+      JSON.stringify(backup, null, 2),
+      'application/json',
+    );
+  }
+
+  async function handleBackupFile(file: File) {
+    if (file.size > MAX_BACKUP_BYTES) {
+      setRestoreDialog({
+        status: 'error',
+        fileName: file.name,
+        error: 'The file is larger than 10 MB, far bigger than any PencePlot backup.',
+      });
+      return;
+    }
+    const result = parseBackup(await file.text());
+    setRestoreDialog(
+      result.ok
+        ? {
+            status: 'preview',
+            fileName: file.name,
+            data: result.data,
+            exportedAt: result.exportedAt,
+            skippedRecords: result.skippedRecords,
+            problem: result.problem,
+          }
+        : { status: 'error', fileName: file.name, error: result.error },
+    );
+  }
+
+  function confirmRestore(incoming: AppData, mode: RestoreMode) {
+    // Keep a copy of what's about to be replaced, so nothing is lost by accident.
+    if (mode === 'replace' && ownRecords > 0) downloadBackup('before-restore');
+    const result = restore(incoming, mode);
+    setRestoreDialog({ status: 'closed' });
+    if (mode === 'replace') {
+      showToast('Your data was replaced from the backup');
+      return;
+    }
+    const added = result.added ? describeCounts(result.added) : 'nothing';
+    showToast(
+      added === 'nothing'
+        ? 'Nothing added: you already have everything in this backup'
+        : `Added ${added}${result.skipped > 0 ? `; skipped ${String(result.skipped)} you already had` : ''}`,
+    );
+  }
   const { showToast } = useToast();
   const clock = useClock();
   const fileInput = useRef<HTMLInputElement>(null);
@@ -116,7 +188,57 @@ export function DataSettings() {
             }}
           />
         </SettingRow>
+        <SettingRow
+          title="Back up everything"
+          description="Save all your transactions, budgets, recurring items and savings goals to one file. Demo data isn’t included."
+        >
+          <Button
+            variant="secondary"
+            disabled={ownRecords === 0}
+            onClick={() => {
+              downloadBackup();
+              showToast('Backup downloaded');
+            }}
+          >
+            <FileDown aria-hidden="true" className="size-4" />
+            Download backup
+          </Button>
+        </SettingRow>
+        <SettingRow
+          title="Restore from a backup"
+          description="Load a PencePlot backup file. You’ll see what it contains, and choose to add to or replace your data, before anything changes."
+        >
+          <Button
+            variant="secondary"
+            onClick={() => {
+              backupInput.current?.click();
+            }}
+          >
+            <ArchiveRestore aria-hidden="true" className="size-4" />
+            Restore from backup
+          </Button>
+          <input
+            ref={backupInput}
+            type="file"
+            accept=".json,application/json"
+            aria-label="Choose a backup file to restore"
+            className="sr-only"
+            tabIndex={-1}
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              event.target.value = '';
+              if (file) void handleBackupFile(file);
+            }}
+          />
+        </SettingRow>
       </SettingsSection>
+      <RestoreDialog
+        state={restoreDialog}
+        onCancel={() => {
+          setRestoreDialog({ status: 'closed' });
+        }}
+        onConfirm={confirmRestore}
+      />
       <ImportDialog
         state={dialog}
         onCancel={() => {
