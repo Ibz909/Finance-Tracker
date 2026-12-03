@@ -3,7 +3,7 @@ import { useMatches } from 'react-router';
 import { routeOffersAddTransaction, routeUsesReportingMonth } from '../../app/routeHandle';
 import { useTransactionDialog } from '../../hooks/useTransactionDialog';
 import { Button } from '../ui/Button';
-import { DemoDataToggle } from './DemoDataToggle';
+import { DemoModeToggle } from './DemoModeToggle';
 import { MOBILE_NAV_ID } from './MobileNav';
 import { MonthPicker } from './MonthPicker';
 import { ThemeToggle } from './ThemeToggle';
@@ -45,7 +45,7 @@ export function TopBar({ title, isMenuOpen, onOpenMenu }: TopBarProps) {
         </div>
       )}
       <div className="ml-auto flex shrink-0 items-center gap-1">
-        <DemoDataToggle />
+        <DemoModeToggle />
         {/* Below 400px the title needs the room; Settings → Appearance still changes the theme. */}
         <div className="hidden min-[400px]:block">
           <ThemeToggle />

@@ -163,14 +163,12 @@ describe('Savings goals page', () => {
 describe('Savings goals layout', () => {
   it('lists goals as rows with Edit and Delete in each row menu', async () => {
     const { user } = renderRoute('/savings', {
-      repository: seeded([makeGoal({ name: 'Holiday', isDemo: true }), makeGoal({ name: 'Car' })]),
+      repository: seeded([makeGoal({ name: 'Holiday' }), makeGoal({ name: 'Car' })]),
     });
 
     expect(
       screen.getAllByRole('region').map((r) => r.getAttribute('aria-labelledby')),
     ).toHaveLength(2);
-    expect(row('Holiday').getByText('· Demo')).toBeVisible();
-    expect(row('Car').queryByText('· Demo')).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Actions for Holiday' }));
     await user.click(screen.getByRole('menuitem', { name: 'Edit' }));

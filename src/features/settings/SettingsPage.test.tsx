@@ -11,14 +11,14 @@ function section(name: string) {
 }
 
 describe('Settings page', () => {
-  it('groups settings under Appearance, Your data, Demo data, Danger zone and About', () => {
+  it('groups settings under Appearance, Your data, Demo mode, Danger zone and About', () => {
     renderRoute('/settings');
 
     expect(
       within(screen.getByRole('main'))
         .getAllByRole('heading', { level: 2 })
         .map((h) => h.textContent),
-    ).toEqual(['Appearance', 'Your data', 'Demo data', 'Danger zone', 'About']);
+    ).toEqual(['Appearance', 'Your data', 'Demo mode', 'Danger zone', 'About']);
     expect(section('Appearance').getByRole('radio', { name: 'Dark' })).toBeInTheDocument();
   });
 

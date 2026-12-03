@@ -84,3 +84,47 @@ describe('4 → 5 (refunds, transfers, merchant)', () => {
     expect(migrate(v4, 4, 5)).toEqual({ ok: true, data: v4 });
   });
 });
+
+describe('5 → 6 (demo data moves to its own key)', () => {
+  const v5 = {
+    transactions: [
+      { id: 'mine', isDemo: false },
+      { id: 'demo-2026-11-salary', isDemo: true },
+    ],
+    budgets: [
+      { id: 'demo-budget-overall', isDemo: true },
+      { id: 'b1', isDemo: false },
+    ],
+    recurringSchedules: [{ id: 'demo-recurring-rent', isDemo: true }],
+    savingsGoals: [
+      { id: 'g1', isDemo: false },
+      { id: 'demo-goal-holiday', isDemo: true },
+    ],
+    goalContributions: [
+      { id: 'c1', goalId: 'g1', isDemo: false },
+      { id: 'demo-contribution', goalId: 'demo-goal-holiday', isDemo: true },
+      { id: 'c2', goalId: 'demo-goal-holiday', isDemo: false },
+    ],
+    settings: { currency: 'GBP' },
+  };
+
+  it('removes demo records and deposits into demo goals, keeping your own', () => {
+    expect(migrate(v5, 5, 6)).toEqual({
+      ok: true,
+      data: {
+        transactions: [{ id: 'mine', isDemo: false }],
+        budgets: [{ id: 'b1', isDemo: false }],
+        recurringSchedules: [],
+        savingsGoals: [{ id: 'g1', isDemo: false }],
+        goalContributions: [{ id: 'c1', goalId: 'g1', isDemo: false }],
+        settings: { currency: 'GBP' },
+      },
+    });
+  });
+
+  it('keeps records without the flag, and leaves unrecognisable data for validation', () => {
+    const noFlags = { transactions: [{ id: 't' }], budgets: 'odd', settings: {} };
+    expect(migrate(noFlags, 5, 6)).toEqual({ ok: true, data: noFlags });
+    expect(MIGRATIONS[5]?.('nope')).toBe('nope');
+  });
+});

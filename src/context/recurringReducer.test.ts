@@ -127,12 +127,6 @@ describe('recurring schedules in the reducer', () => {
     expect(state.recurringSchedules).toEqual([]);
     expect(dates(state)).toEqual(['2026-11-01']);
   });
-
-  it('clearing demo data removes demo schedules only', () => {
-    const real = makeSchedule({ id: 'real' });
-    const state = stateWith([real, makeSchedule({ id: 'demo', isDemo: true })]);
-    expect(appDataReducer(state, { type: 'demoDataCleared' }).recurringSchedules).toEqual([real]);
-  });
 });
 
 function draftOf(schedule: RecurringSchedule) {

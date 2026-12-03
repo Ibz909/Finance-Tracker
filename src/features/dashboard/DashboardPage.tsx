@@ -3,9 +3,8 @@ import { useMemo } from 'react';
 import { Button } from '../../components/ui/Button';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { useAppData, useClock } from '../../hooks/useAppData';
-import { useDemoDataActions } from '../../hooks/useDemoDataActions';
+import { useDemoModeActions } from '../../hooks/useDemoModeActions';
 import { useReportingMonth } from '../../hooks/useReportingMonth';
-import { useToast } from '../../hooks/useToast';
 import { useTransactionDialog } from '../../hooks/useTransactionDialog';
 import { todayIsoDate } from '../../utils/dates';
 import { CashFlowPanel } from './CashFlowPanel';
@@ -21,8 +20,7 @@ export function DashboardPage() {
   const today = todayIsoDate(useClock()());
   const { month, currentMonth } = useReportingMonth();
   const { openAddTransaction } = useTransactionDialog();
-  const { loadDemoData } = useDemoDataActions();
-  const { showToast } = useToast();
+  const { demoOn, turnOnDemo } = useDemoModeActions();
 
   // Derived, never stored: recalculated only when the data or month changes.
   const summary = useMemo(() => summariseMonth(transactions, month), [transactions, month]);
@@ -42,23 +40,19 @@ export function DashboardPage() {
       <EmptyState
         icon={Wallet}
         title="Welcome to PencePlot"
-        description="Add your first income or expense to see your monthly cash flow, savings rate and recent activity here. Or explore with fictional demo data first. Your data stays in this browser."
+        description="Add your first income or expense to see your monthly cash flow, savings rate and recent activity here. Or explore with fictional demo data first, kept apart from your own. Your data stays in this browser."
         action={
           <div className="flex flex-col gap-3 sm:flex-row">
             <Button onClick={openAddTransaction}>
               <Plus aria-hidden="true" className="size-5" />
               Add your first transaction
             </Button>
-            <Button
-              variant="secondary"
-              onClick={() => {
-                loadDemoData();
-                showToast('Demo data loaded');
-              }}
-            >
-              <FlaskConical aria-hidden="true" className="size-5" />
-              Explore with demo data
-            </Button>
+            {!demoOn && (
+              <Button variant="secondary" onClick={turnOnDemo}>
+                <FlaskConical aria-hidden="true" className="size-5" />
+                Explore with demo data
+              </Button>
+            )}
           </div>
         }
       />

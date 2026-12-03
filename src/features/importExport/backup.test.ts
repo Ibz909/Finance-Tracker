@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createEmptyAppData } from '../../models/appData';
 import type { AppData } from '../../models/appData';
+import { CURRENT_SCHEMA_VERSION } from '../../services/storage/envelope';
 import {
   makeBudget,
   makeContribution,
@@ -45,7 +46,7 @@ describe('createBackup', () => {
 
     expect(backup).toMatchObject({
       format: BACKUP_FORMAT,
-      schemaVersion: 5,
+      schemaVersion: CURRENT_SCHEMA_VERSION,
       exportedAt: NOW,
       appVersion: '0.1.0',
     });
@@ -79,7 +80,7 @@ describe('parseBackup', () => {
     expect(result).toMatchObject({
       ok: true,
       exportedAt: NOW,
-      schemaVersion: 5,
+      schemaVersion: CURRENT_SCHEMA_VERSION,
       skippedRecords: 0,
     });
     expect(result.ok && result.data).toEqual(original);

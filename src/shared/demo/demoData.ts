@@ -1,5 +1,6 @@
-import type { DefaultCategoryId } from '../../constants/categories';
+import type { DefaultCategoryId } from '../categories';
 import type { AppData } from '../../models/appData';
+import { createEmptyAppData } from '../../models/appData';
 import type { Budget } from '../../models/budget';
 import type { TransactionType } from '../../models/primitives';
 import type { RecurringSchedule } from '../../models/recurring';
@@ -7,32 +8,11 @@ import type { GoalContribution, SavingsGoal } from '../../models/savings';
 import type { Transaction } from '../../models/transaction';
 import type { IsoDate, MonthKey } from '../../utils/dates';
 import { currentMonthKey, shiftMonth, todayIsoDate } from '../../utils/dates';
-import { dayAfter } from '../recurring/catchUp';
-import { firstOccurrenceOnOrAfter } from '../../shared/finance/schedule';
+import { dayAfter, firstOccurrenceOnOrAfter } from '../finance/schedule';
 
 /** How many calendar months of history the demo covers, including this one. */
 export const DEMO_MONTHS = 6;
 export const DEMO_ID_PREFIX = 'demo-';
-
-/**
- * True when any demo record is loaded. The top-bar switch and the banner
- * both use this, so "demo data on" always means demo records exist: there is
- * no separate stored flag that could disagree with the data.
- */
-export function hasDemoData(
-  data: Pick<
-    AppData,
-    'transactions' | 'budgets' | 'recurringSchedules' | 'savingsGoals' | 'goalContributions'
-  >,
-): boolean {
-  return (
-    data.transactions.some((t) => t.isDemo) ||
-    data.budgets.some((b) => b.isDemo) ||
-    data.recurringSchedules.some((s) => s.isDemo) ||
-    data.savingsGoals.some((g) => g.isDemo) ||
-    data.goalContributions.some((c) => c.isDemo)
-  );
-}
 
 interface DemoItem {
   /** Unique within a month; becomes part of the stable ID. */
@@ -450,4 +430,20 @@ export function generateDemoGoals(now: Date = new Date()): {
     }
   }
   return { goals, contributions };
+}
+
+/**
+ * The whole demo dataset ending at `now`, ready to store under the demo key.
+ * Deterministic, fictional, and never mixed with anyone's own records.
+ */
+export function generateDemoData(now: Date = new Date()): AppData {
+  const { goals, contributions } = generateDemoGoals(now);
+  return {
+    ...createEmptyAppData(),
+    transactions: generateDemoTransactions(now),
+    budgets: generateDemoBudgets(now),
+    recurringSchedules: generateDemoSchedules(now),
+    savingsGoals: goals,
+    goalContributions: contributions,
+  };
 }

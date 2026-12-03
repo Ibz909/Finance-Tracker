@@ -15,6 +15,7 @@ const FORBIDDEN = [
   /constants\/categories'/,
   /hooks\//,
   /context\//,
+  /features\//,
 ];
 
 describe('src/shared', () => {
@@ -22,7 +23,7 @@ describe('src/shared', () => {
     expect(Object.keys(sources).length).toBeGreaterThan(5);
   });
 
-  it('imports nothing from React, icons or the UI', () => {
+  it('imports nothing from React, icons, the UI or feature folders', () => {
     const offenders = Object.entries(sources).flatMap(([file, text]) =>
       text
         .split('\n')

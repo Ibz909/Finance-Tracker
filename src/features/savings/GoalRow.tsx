@@ -51,7 +51,6 @@ export function GoalRow({
             </h2>
             <p className="mt-0.5 flex flex-wrap items-center gap-x-1 text-xs text-muted-foreground">
               <GoalStatusBadge status={status} />
-              {goal.isDemo && <span>· Demo</span>}
             </p>
           </div>
 

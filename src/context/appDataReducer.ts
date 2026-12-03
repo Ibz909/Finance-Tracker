@@ -1,6 +1,5 @@
 import type { AppData } from '../models/appData';
 import type { Budget } from '../models/budget';
-import { budgetKey } from '../models/budget';
 import { createEmptyAppData } from '../models/appData';
 import type { RecurringDraft, RecurringSchedule } from '../models/recurring';
 import type { GoalContribution, GoalDraft, SavingsGoal } from '../models/savings';
@@ -50,21 +49,6 @@ export type AppDataAction =
   | { type: 'goalDeleted'; id: string }
   | { type: 'contributionAdded'; contribution: GoalContribution }
   | { type: 'contributionDeleted'; id: string }
-  /**
-   * Replaces any existing demo records with these. Real records are never
-   * touched, and a demo budget is skipped if a real budget already covers
-   * the same category (or overall), so the user's own limit always wins.
-   */
-  | {
-      type: 'demoDataLoaded';
-      transactions: Transaction[];
-      budgets: Budget[];
-      goals?: SavingsGoal[];
-      contributions?: GoalContribution[];
-      schedules?: RecurringSchedule[];
-    }
-  /** Removes every record flagged isDemo, and nothing else. */
-  | { type: 'demoDataCleared' }
   | { type: 'dataReset' }
   /**
    * Replaces everything with restored data (already validated and merged by
@@ -201,49 +185,6 @@ export function appDataReducer(state: AppData, action: AppDataAction): AppData {
       return goalContributions.length === state.goalContributions.length
         ? state
         : { ...state, goalContributions };
-    }
-
-    case 'demoDataLoaded': {
-      const realBudgets = state.budgets.filter((b) => !b.isDemo);
-      const taken = new Set(realBudgets.map(budgetKey));
-      return {
-        ...state,
-        transactions: [...state.transactions.filter((t) => !t.isDemo), ...action.transactions],
-        budgets: [...realBudgets, ...action.budgets.filter((b) => !taken.has(budgetKey(b)))],
-        recurringSchedules: [
-          ...state.recurringSchedules.filter((s) => !s.isDemo),
-          ...(action.schedules ?? []),
-        ],
-        savingsGoals: [...state.savingsGoals.filter((g) => !g.isDemo), ...(action.goals ?? [])],
-        goalContributions: [
-          ...state.goalContributions.filter((c) => !c.isDemo),
-          ...(action.contributions ?? []),
-        ],
-      };
-    }
-
-    case 'demoDataCleared': {
-      const transactions = state.transactions.filter((t) => !t.isDemo);
-      const budgets = state.budgets.filter((b) => !b.isDemo);
-      const recurringSchedules = state.recurringSchedules.filter((s) => !s.isDemo);
-      const savingsGoals = state.savingsGoals.filter((g) => !g.isDemo);
-      const goalContributions = state.goalContributions.filter((c) => !c.isDemo);
-      const unchanged =
-        transactions.length === state.transactions.length &&
-        budgets.length === state.budgets.length &&
-        recurringSchedules.length === state.recurringSchedules.length &&
-        savingsGoals.length === state.savingsGoals.length &&
-        goalContributions.length === state.goalContributions.length;
-      return unchanged
-        ? state
-        : {
-            ...state,
-            transactions,
-            budgets,
-            recurringSchedules,
-            savingsGoals,
-            goalContributions,
-          };
     }
 
     case 'dataReset':

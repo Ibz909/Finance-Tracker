@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Outlet, useLocation, useNavigation } from 'react-router';
 import { APP_TITLE, getPageTitle } from '../../constants/navigation';
-import { DemoDataBanner } from './DemoDataBanner';
+import { DemoModeBanner } from './DemoModeBanner';
 import { MobileNav } from './MobileNav';
 import { RecurringCatchUpNotice } from './RecurringCatchUpNotice';
 import { Sidebar } from './Sidebar';
@@ -57,7 +57,7 @@ export function AppShell() {
           )}
           <div className="mx-auto max-w-7xl">
             <StorageNotice />
-            <DemoDataBanner />
+            <DemoModeBanner />
             <RecurringCatchUpNotice />
             <Outlet />
           </div>

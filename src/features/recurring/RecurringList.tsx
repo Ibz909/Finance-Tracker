@@ -34,7 +34,7 @@ function RecurringRow({
   onTogglePaused,
   onDelete,
 }: { schedule: RecurringSchedule } & Omit<RecurringListProps, 'schedules'>) {
-  const { description, categoryId, type, amountPence, frequency, isDemo, paused } = schedule;
+  const { description, categoryId, type, amountPence, frequency, paused } = schedule;
   const isIncome = type === 'income';
   const ended = schedule.nextDueDate === null;
 
@@ -46,7 +46,6 @@ function RecurringRow({
         <p className="font-medium break-words">{description}</p>
         <p className="text-sm text-muted-foreground">
           {getCategory(categoryId)?.label ?? 'Unknown category'} · {FREQUENCY_LABELS[frequency]}
-          {isDemo && ' · Demo'}
         </p>
       </div>
 

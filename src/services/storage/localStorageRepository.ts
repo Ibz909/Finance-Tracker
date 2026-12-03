@@ -10,6 +10,8 @@ interface Options {
   /** Returns the Storage to use. Injected so tests can simulate failures. */
   getStorage?: () => Storage;
   key?: string;
+  /** Prefix for recovery copies; each data set keeps (and clears) its own. */
+  backupPrefix?: string;
   now?: () => Date;
 }
 
@@ -23,6 +25,7 @@ interface Options {
 export function createLocalStorageRepository({
   getStorage = () => window.localStorage,
   key = STORAGE_KEYS.data,
+  backupPrefix = STORAGE_KEYS.dataBackupPrefix,
   now = () => new Date(),
 }: Options = {}): DataRepository {
   function tryGetStorage(): Storage | null {
@@ -49,7 +52,7 @@ export function createLocalStorageRepository({
   }
 
   function backUp(storage: Storage, raw: string): string | null {
-    const backupKey = `${STORAGE_KEYS.dataBackupPrefix}${now().toISOString()}`;
+    const backupKey = `${backupPrefix}${now().toISOString()}`;
     try {
       storage.setItem(backupKey, raw);
       return backupKey;
@@ -118,7 +121,7 @@ export function createLocalStorageRepository({
         const backupKeys: string[] = [];
         for (let i = 0; i < storage.length; i++) {
           const name = storage.key(i);
-          if (name?.startsWith(STORAGE_KEYS.dataBackupPrefix)) backupKeys.push(name);
+          if (name?.startsWith(backupPrefix)) backupKeys.push(name);
         }
         for (const name of backupKeys) storage.removeItem(name);
         return { ok: true };

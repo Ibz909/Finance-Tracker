@@ -4,7 +4,7 @@ import {
   generateDemoBudgets,
   generateDemoGoals,
   generateDemoTransactions,
-} from '../features/demo/demoData';
+} from '../shared/demo/demoData';
 import { createEmptyAppData } from '../models/appData';
 import { createMemoryRepository } from '../services/storage/memoryRepository';
 import { expectNoAccessibilityViolations } from '../test/axe';
@@ -57,6 +57,21 @@ describe('Accessibility (axe-core, WCAG 2.2 A/AA)', () => {
       await expectNoAccessibilityViolations();
       expectSoundHeadingOutline();
     });
+  });
+
+  describe('pages in demo mode, with the banner', () => {
+    it.each(PAGES)('%s', async (path) => {
+      renderRoute(path, { mode: 'demo' });
+      await expectNoAccessibilityViolations();
+      expectSoundHeadingOutline();
+    });
+  });
+
+  it('Settings: the “Reset demo data” dialog', async () => {
+    const { user } = renderRoute('/settings', { mode: 'demo' });
+    await user.click(screen.getByRole('button', { name: 'Reset demo data' }));
+    await screen.findByRole('dialog', { name: 'Reset demo data?' });
+    await expectNoAccessibilityViolations();
   });
 
   it.each([

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { AppData } from '../models/appData';
 import { createEmptyAppData } from '../models/appData';
 import type { TransactionDraft } from '../models/transaction';
-import { makeBudget, makeSchedule, makeTransaction } from '../test/fixtures';
+import { makeBudget, makeTransaction } from '../test/fixtures';
 import { appDataReducer } from './appDataReducer';
 
 function stateWith(...transactions: AppData['transactions']): AppData {
@@ -94,48 +94,6 @@ describe('appDataReducer', () => {
   });
 });
 
-describe('demo data actions', () => {
-  const real = makeTransaction({ id: 'real-1', isDemo: false, description: 'My rent' });
-  const oldDemo = makeTransaction({ id: 'demo-old', isDemo: true });
-  const newDemo = [
-    makeTransaction({ id: 'demo-a', isDemo: true }),
-    makeTransaction({ id: 'demo-b', isDemo: true }),
-  ];
-
-  it('adds demo data alongside real data without changing it', () => {
-    const after = appDataReducer(stateWith(real), {
-      type: 'demoDataLoaded',
-      transactions: newDemo,
-      budgets: [],
-    });
-
-    expect(after.transactions).toEqual([real, ...newDemo]);
-  });
-
-  it('replaces earlier demo data instead of duplicating it', () => {
-    const after = appDataReducer(stateWith(real, oldDemo), {
-      type: 'demoDataLoaded',
-      transactions: newDemo,
-      budgets: [],
-    });
-
-    expect(after.transactions.map((t) => t.id)).toEqual(['real-1', 'demo-a', 'demo-b']);
-  });
-
-  it('clears only demo records, keeping real ones exactly as they were', () => {
-    const after = appDataReducer(stateWith(oldDemo, real, ...newDemo), {
-      type: 'demoDataCleared',
-    });
-
-    expect(after.transactions).toEqual([real]);
-  });
-
-  it('keeps the same state object when there is no demo data to clear', () => {
-    const before = stateWith(real);
-    expect(appDataReducer(before, { type: 'demoDataCleared' })).toBe(before);
-  });
-});
-
 describe('budget actions', () => {
   const groceries = makeBudget({ id: 'b-groceries', limitPence: 30000 });
   const base = { ...createEmptyAppData(), budgets: [groceries] };
@@ -173,71 +131,5 @@ describe('budget actions', () => {
         updatedAt: '2026-12-01T00:00:00.000Z',
       }),
     ).toBe(base);
-  });
-});
-
-describe('demo budgets', () => {
-  const realGroceries = makeBudget({ id: 'real-groceries', categoryId: 'food_groceries' });
-  const demoGroceries = makeBudget({ id: 'demo-g', categoryId: 'food_groceries', isDemo: true });
-  const demoTransport = makeBudget({ id: 'demo-t', categoryId: 'transport', isDemo: true });
-  const demoOverall = makeBudget({ id: 'demo-o', scope: 'overall', isDemo: true });
-
-  it('adds demo budgets but never overrides a real budget for the same category', () => {
-    const state = { ...createEmptyAppData(), budgets: [realGroceries] };
-
-    const after = appDataReducer(state, {
-      type: 'demoDataLoaded',
-      transactions: [],
-      budgets: [demoGroceries, demoTransport, demoOverall],
-    });
-
-    expect(after.budgets.map((b) => b.id)).toEqual(['real-groceries', 'demo-t', 'demo-o']);
-  });
-
-  it('replaces earlier demo budgets on reload', () => {
-    const state = { ...createEmptyAppData(), budgets: [demoTransport] };
-    const freshTransport = makeBudget({ id: 'demo-t2', categoryId: 'transport', isDemo: true });
-
-    const after = appDataReducer(state, {
-      type: 'demoDataLoaded',
-      transactions: [],
-      budgets: [freshTransport],
-    });
-
-    expect(after.budgets).toEqual([freshTransport]);
-  });
-
-  it('clears demo budgets along with demo transactions, keeping real ones', () => {
-    const state = {
-      ...createEmptyAppData(),
-      transactions: [makeTransaction({ isDemo: true })],
-      budgets: [realGroceries, demoTransport, demoOverall],
-    };
-
-    const after = appDataReducer(state, { type: 'demoDataCleared' });
-
-    expect(after.transactions).toEqual([]);
-    expect(after.budgets).toEqual([realGroceries]);
-  });
-
-  it('replaces earlier demo schedules on reload, keeping real ones', () => {
-    const real = makeSchedule({ id: 'real-s', isDemo: false });
-    const oldDemo = makeSchedule({ id: 'demo-old', isDemo: true });
-    const freshDemo = makeSchedule({ id: 'demo-new', isDemo: true });
-    const state = { ...createEmptyAppData(), recurringSchedules: [oldDemo, real] };
-
-    const after = appDataReducer(state, {
-      type: 'demoDataLoaded',
-      transactions: [],
-      budgets: [],
-      schedules: [freshDemo],
-    });
-
-    expect(after.recurringSchedules).toEqual([real, freshDemo]);
-  });
-
-  it('clears when only demo budgets remain', () => {
-    const state = { ...createEmptyAppData(), budgets: [demoOverall] };
-    expect(appDataReducer(state, { type: 'demoDataCleared' }).budgets).toEqual([]);
   });
 });

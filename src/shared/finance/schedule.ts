@@ -1,4 +1,4 @@
-import { addMonths, addWeeks, addYears } from 'date-fns';
+import { addDays, addMonths, addWeeks, addYears } from 'date-fns';
 import type { Frequency } from '../../models/recurring';
 import type { IsoDate } from '../../utils/dates';
 import { parseIsoDate, toIsoDate } from '../../utils/dates';
@@ -8,6 +8,11 @@ import { parseIsoDate, toIsoDate } from '../../utils/dates';
  * so damaged data (say, a start date centuries ago) can never hang the app
  * or flood it with transactions. Weekly payments for 10 years is about 520.
  */
+/** The calendar day after a date. */
+export function dayAfter(date: IsoDate): IsoDate {
+  return toIsoDate(addDays(parseIsoDate(date), 1));
+}
+
 export const MAX_OCCURRENCES = 1000;
 
 /**

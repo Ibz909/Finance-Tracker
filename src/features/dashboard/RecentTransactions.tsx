@@ -106,8 +106,7 @@ function TransactionRow({
   onEdit: () => void;
   onDelete: () => void;
 }) {
-  const { description, categoryId, date, type, amountPence, isDemo, recurringScheduleId } =
-    transaction;
+  const { description, categoryId, date, type, amountPence, recurringScheduleId } = transaction;
   const positive = isIncome(transaction);
   const isIn = type === 'income';
   const dateText = <time dateTime={date}>{formatDisplayDate(date)}</time>;
@@ -129,7 +128,6 @@ function TransactionRow({
                   <Repeat aria-hidden="true" className="inline size-3 align-[-1px]" /> Recurring
                 </>
               )}
-              {isDemo && ' · Demo'}
               <span className="whitespace-nowrap sm:hidden"> · {dateText}</span>
             </p>
           </div>

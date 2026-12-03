@@ -27,7 +27,6 @@ export function PaymentRow({ payment, lead, frequency, note }: PaymentRowProps) 
         <p className="font-medium break-words">{payment.description}</p>
         <p className="text-sm text-muted-foreground">
           {frequency ? `${category} · ${FREQUENCY_LABELS[frequency]}` : category}
-          {payment.isDemo && ' · Demo'}
         </p>
       </div>
       <div className="shrink-0 text-right">
