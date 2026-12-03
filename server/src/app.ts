@@ -32,6 +32,7 @@ const ALLOWED_METHODS: Readonly<Record<string, string>> = {
   [`${API_PREFIX}/ai/insights`]: 'GET',
   [`${API_PREFIX}/ai/parse-transaction`]: 'POST',
   [`${API_PREFIX}/ai/categorise`]: 'POST',
+  [`${API_PREFIX}/ai/ask`]: 'POST',
 };
 
 export function createApp({

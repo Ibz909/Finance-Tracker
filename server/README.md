@@ -18,14 +18,15 @@ npm run worker:dev:ai
 
 This adds a remote Workers AI binding (Workers AI cannot run locally). It needs a free Cloudflare account on the Workers Free plan, with no payment method, and `npx wrangler login`. On the Free plan, calls past 10,000 neurons a day fail with `503 AI_UNAVAILABLE` (reason `quota`); nothing is billed. Never use it in CI or tests. Set `AI_MODEL` to try another model from `server/src/ai/models.ts` (default `@cf/openai/gpt-oss-120b`; the fallback, if the daily allowance runs short, is `@cf/meta/llama-4-scout-17b-16e-instruct`). `npm run ai:eval` compares the models: see `docs/AI_EVALUATION.md`.
 
-| Route                                    | What it returns                                                                           |
-| ---------------------------------------- | ----------------------------------------------------------------------------------------- |
-| `GET /api/v1/health`                     | Status, app version and server time                                                       |
-| `GET /api/v1/demo/summary?month=YYYY-MM` | One month of the fictional demo: income, spending, net and spending by category, in pence |
-| `GET /api/v1/ai/insights?month=YYYY-MM`  | Up to three plain sentences about that demo month, or the calculated summary if AI fails  |
-| `POST /api/v1/ai/parse-transaction`      | `{ text }` (≤ 300 characters) → a draft transaction to check; nothing is saved            |
-| `POST /api/v1/ai/categorise`             | `{ type, description, merchant? }` → a category, from local rules first                   |
-| `GET /api/v1/openapi.json`               | The OpenAPI 3.1 description, generated from the Zod schemas                               |
+| Route                                    | What it returns                                                                                  |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `GET /api/v1/health`                     | Status, app version and server time                                                              |
+| `GET /api/v1/demo/summary?month=YYYY-MM` | One month of the fictional demo: income, spending, net and spending by category, in pence        |
+| `GET /api/v1/ai/insights?month=YYYY-MM`  | Up to three plain sentences about that demo month, or the calculated summary if AI fails         |
+| `POST /api/v1/ai/parse-transaction`      | `{ text }` (≤ 300 characters) → a draft transaction to check; nothing is saved                   |
+| `POST /api/v1/ai/categorise`             | `{ type, description, merchant? }` → a category, from local rules first                          |
+| `POST /api/v1/ai/ask`                    | `{ question, history? }` → a short answer from read-only lookups on the demo, with their results |
+| `GET /api/v1/openapi.json`               | The OpenAPI 3.1 description, generated from the Zod schemas                                      |
 
 ## Checks
 

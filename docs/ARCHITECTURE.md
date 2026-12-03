@@ -99,6 +99,15 @@ server/
   - AI features appear only in demo mode: "Month in brief" on Overview (written on request, cached in memory per month and day) and "Describe it" in Add transaction (fills the form; nothing is saved until the person adds it).
   - Local category suggestions (`src/shared/categorisation`) run in the browser in both modes and send nothing.
   - A Vite plugin (`build/csp.ts`) adds a meta Content Security Policy to production builds: only the app's own files, the inline theme script by its SHA-256 hash, and network calls to the app's origin and the API. `frame-ancestors` can't be set by a meta tag on GitHub Pages.
+- **As built in Phase 4a (3 Dec 2026), the assistant's server side:**
+  - `POST /api/v1/ai/ask` with `{ question (≤ 300 characters), history? (≤ 3 earlier question/answer pairs) }`. The server stores nothing; the client sends the history it wants used.
+  - **Structured replies, not native tool calling.** Workers AI's tool-calling output is poorly documented for the chosen models, so the assistant uses the same JSON-schema mode that 3c measured:
+    1. A pre-check refuses advice questions ("should I…", investing, pensions, borrowing and similar) with no model call (`source: "rule"`).
+    2. **Plan:** the model gets the lookup list, today's date, the months the demo covers and the conversation (quoted as data), and returns `lookup` with 1–3 calls, `refuse` (advice or off-topic) or `clarify`. Zod checks the reply; tool names come from a fixed list, and the app checks every argument (months the demo covers, categories that exist).
+    3. **Lookups** (`server/src/ai/assistant/lookups.ts`) run in the Worker on the synthetic demo using the shared finance engine: `monthSummary`, `spendingByCategory`, `compareMonths`, `budgetStatus`, `recurringPayments`, `savingsGoals`, `findTransactions` (≤ 10 rows). All read-only and deterministic. Each returns a title and label/value rows, which the response includes for the app to show.
+    4. **Answer:** the model gets only the question and the lookup results, and writes 1–4 sentences. They're refused if they read as advice or contain any amount or percentage not shown in the results; the response then keeps the results, labelled as calculated.
+  - A refusal from the model is shown in the app's own words. A question back from the model is shown only if it contains no figures and no advice.
+  - About two model calls per question; logs record the outcome, reason and combined token counts, never the question.
 - **Local development:** `npm run worker:dev` uses the mock provider and never contacts Cloudflare. `npm run worker:dev:ai` (the `ai` environment in `wrangler.jsonc`) adds a remote `AI` binding: Workers AI has no local simulation, so it needs the owner's free account and `wrangler login`, and uses the same free allocation. Tests and CI use the mock and make no calls.
 - **Secrets:** none are needed for Workers AI. The simulated bank's webhook signing key is a Worker secret, and Plaid sandbox keys (if adopted) would be too. Nothing secret goes into `VITE_*` variables.
 
@@ -135,6 +144,7 @@ KV free limits are 1,000 writes a day, failing with an error when exceeded, so c
 ## 8. Change log
 
 - **Phase 2 (3 Dec 2026):** the Worker foundation as built (section 5).
+- **Phase 4a (3 Dec 2026):** the assistant route, using structured replies and server-run lookups instead of native tool calling (section 5).
 
 - **Revision 1 (2 Dec 2026):** initial Phase 0 proposal, with the Anthropic API, Hono or Express, and Render or Workers.
 - **Revision 2 (2 Dec 2026):** zero-cost requirement. The changes are listed in section 4.

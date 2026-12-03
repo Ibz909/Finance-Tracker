@@ -5,7 +5,7 @@ export interface AiMessage {
 }
 
 /** The AI tasks the API performs. Each has its own prompt and output schema. */
-export type AiTask = 'insights' | 'parse-transaction' | 'categorise';
+export type AiTask = 'insights' | 'parse-transaction' | 'categorise' | 'ask-plan' | 'ask-answer';
 
 export interface AiRequest {
   task: AiTask;

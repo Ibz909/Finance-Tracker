@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   ApiErrorSchema,
+  AskAnswerSchema,
   DemoInsightsSchema,
   ParsedTransactionSchema,
 } from '../../src/shared/api/contracts';
@@ -27,6 +28,17 @@ describe('responses match the contract the app reads', () => {
     for (const text of ['coffee at Pret £3.40 yesterday', 'hello there']) {
       const res = await post('/api/v1/ai/parse-transaction', { text });
       expect(ParsedTransactionSchema.safeParse(await res.json()).success).toBe(true);
+    }
+  });
+
+  it('ask: an answer, a refusal and a fallback', async () => {
+    for (const question of [
+      'How much did I spend this month?',
+      'Should I invest my savings?',
+      'What is the weather like?',
+    ]) {
+      const res = await post('/api/v1/ai/ask', { question });
+      expect(AskAnswerSchema.safeParse(await res.json()).success).toBe(true);
     }
   });
 

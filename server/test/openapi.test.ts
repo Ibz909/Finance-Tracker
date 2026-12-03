@@ -18,6 +18,7 @@ describe('GET /api/v1/openapi.json', () => {
     expect(doc.openapi).toBe('3.1.0');
     expect(doc.info).toMatchObject({ title: 'PencePlot API', version: '0.1.0' });
     expect(Object.keys(doc.paths).sort()).toEqual([
+      '/api/v1/ai/ask',
       '/api/v1/ai/categorise',
       '/api/v1/ai/insights',
       '/api/v1/ai/parse-transaction',
@@ -26,12 +27,15 @@ describe('GET /api/v1/openapi.json', () => {
     ]);
     expect(Object.keys(doc.paths['/api/v1/demo/summary'] ?? {})).toEqual(['get']);
     expect(Object.keys(doc.components.schemas).sort()).toEqual([
+      'AskAnswer',
+      'AskRequest',
       'CategoriseRequest',
       'CategorySuggestion',
       'DemoInsights',
       'DemoSummary',
       'Error',
       'Health',
+      'LookupResult',
       'ParseTransactionRequest',
       'ParsedTransaction',
     ]);

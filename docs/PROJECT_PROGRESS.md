@@ -1,10 +1,10 @@
 # PencePlot: project progress
 
-_Updated 3 Dec 2026 (revision 2: zero-cost requirement; Phase 3c)._
+_Updated 3 Dec 2026 (revision 2: zero-cost requirement; Phase 4a)._
 
 ## Current phase
 
-**Phase 3c: model evaluation on Workers AI.** Run, in review. 3b was merged on 3 Dec 2026 (PR #46) and checked on the live site.
+**Phase 4a: the assistant's server side.** Built, in review. Phase 3 is complete (3a–3c merged, PRs #45–#47).
 
 ## Completed
 
@@ -111,13 +111,24 @@ _Updated 3 Dec 2026 (revision 2: zero-cost requirement; Phase 3c)._
   - Fixed during testing: a draft for income lost its category, because the income categories weren't rendered yet when it was set.
   - 1,027 tests in 91 files.
 
-- **3c, model evaluation (run, in review). First use of Cloudflare: the owner's free account (no payment method), `wrangler login` run by the owner. Nothing deployed.**
+- **3c, model evaluation (merged, PR #47). First use of Cloudflare: the owner's free account (no payment method), `wrangler login` run by the owner. Nothing deployed.**
   - `npm run ai:eval` runs 32 fictional cases per model through the real task code and guards, using Wrangler's `getPlatformProxy` for the Workers AI connection (no API key). It is never part of `npm test` or CI, and stops itself at 9,000 estimated neurons a day.
   - Results: [AI_EVALUATION.md](AI_EVALUATION.md), raw replies in `docs/ai-evaluation/`. About 1,610 neurons used in total, including smoke tests (of 10,000 free a day).
   - **Default model now `gpt-oss-120b`** (owner approved, 3 Dec 2026); fallback Llama 4 Scout, set through `AI_MODEL`. `gpt-oss-20b`, the earlier default, was ruled out: its insights took 23–54 seconds against a 20-second timeout, and half were replaced by the guards.
   - Bug found and fixed: the adapter sent gpt-oss models the schema in a wrapper Workers AI silently ignores.
   - The guards did their job: three insights with invented-looking figures ("£20.7%") were replaced, and every injected instruction was blocked, by the model or by the app's validation.
   - Neuron rates added to `server/src/ai/models.ts`.
+
+## Phase 4 progress
+
+- **Plan approved 3 Dec 2026:** a read-only assistant on the demo data, in three parts: 4a the server route, 4b the "Ask" panel in the app, 4c assistant cases in `ai:eval`.
+- **4a, the server side (built, in review). No new packages, no deployment, no real model calls.**
+  - `POST /api/v1/ai/ask`: advice pre-check (no model call), then a plan step (the model picks up to three lookups from a fixed list, or refuses, or asks a question back), the lookups run by the app on the synthetic demo, then an answer step that may only use figures from the results. Details in ARCHITECTURE section 5.
+  - Seven read-only lookups built on the shared finance engine, so their figures match the app's pages.
+  - If the answer fails a check or the second call fails, the response still has the calculated results, labelled "Calculated from fictional data". If the plan step fails, the route returns `503 AI_UNAVAILABLE` with a reason.
+  - Shared request and response formats in `src/shared/api/contracts.ts` (`AskRequestSchema`, `AskAnswerSchema`).
+  - The mock provider answers both steps from keywords and the results themselves, so tests and `worker:dev` cost nothing.
+  - 1,052 tests in 93 files (25 new for the assistant).
 
 ## Decisions pending
 
@@ -141,4 +152,4 @@ _Updated 3 Dec 2026 (revision 2: zero-cost requirement; Phase 3c)._
 
 ## Next recommended step
 
-Review and merge 3c. Next: Phase 4, the read-only assistant on the demo data.
+Review and merge 4a. Next: 4b, the "Ask" panel in the app (demo mode with an API only).
