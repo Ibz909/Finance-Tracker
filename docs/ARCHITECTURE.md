@@ -80,6 +80,12 @@ server/
   test/                   Vitest against the mock provider
 ```
 
+- **As built in Phase 2 (3 Dec 2026):**
+  - The Worker lives in `server/` (`app.ts`, `env.ts`, `middleware/`, `routes/v1/`, `lib/`, `schemas.ts`), configured by `wrangler.jsonc` at the repository root.
+  - It shares the root `package.json`, so the app and the Worker use one copy of Zod. A boundary test keeps Hono and `server/` out of the browser bundle, and the Worker may import only `src/shared`, `src/models` and `src/utils`.
+  - Middleware order: request ID and log line, security headers, `no-store`, config validation, CORS, rate limit, body limit. Errors from any of them use the same envelope.
+  - Rate limiting uses a `RateLimiter` interface shaped like Cloudflare's binding: in memory locally (best-effort per isolate if deployed), the binding when configured. The binding's docs don't state Free-plan availability or cost, so it's confirmed before use. The platform's 100,000-requests-a-day cap is the hard backstop and rejects rather than bills.
+  - Tests run in Node with `app.request()`; Cloudflare's Workers test pool doesn't yet support Vitest 5.
 - **Local development:** `wrangler dev` runs the Worker. The Workers AI binding calls Cloudflare even in local development, so it uses the same free allocation. Tests use the mock provider and make no calls.
 - **Secrets:** none are needed for Workers AI. The simulated bank's webhook signing key is a Worker secret, and Plaid sandbox keys (if adopted) would be too. Nothing secret goes into `VITE_*` variables.
 
@@ -114,6 +120,8 @@ The plan is to evaluate the top three on about 30 synthetic scenarios (tool choi
 KV free limits are 1,000 writes a day, failing with an error when exceeded, so counters must be written sparingly (about 1–2 writes per AI request). This fits within the budget of about 40 assistant questions a day.
 
 ## 8. Change log
+
+- **Phase 2 (3 Dec 2026):** the Worker foundation as built (section 5).
 
 - **Revision 1 (2 Dec 2026):** initial Phase 0 proposal, with the Anthropic API, Hono or Express, and Render or Workers.
 - **Revision 2 (2 Dec 2026):** zero-cost requirement. The changes are listed in section 4.
