@@ -2,11 +2,13 @@ import { render } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { RouteObject } from 'react-router';
 import { createMemoryRouter, RouterProvider } from 'react-router';
+import { AiClientContext } from '../context/aiClientContext';
 import { DataModeProvider } from '../context/DataModeProvider';
 import { ReportingMonthProvider } from '../context/ReportingMonthProvider';
 import { ThemeProvider } from '../context/ThemeProvider';
 import { ToastProvider } from '../context/ToastProvider';
 import { TransactionDialogProvider } from '../context/TransactionDialogProvider';
+import type { AiClient } from '../services/api/aiClient';
 import type { DataRepository } from '../services/storage/DataRepository';
 import { createMemoryRepository } from '../services/storage/memoryRepository';
 import type { DataMode } from '../services/storage/modeStore';
@@ -29,6 +31,8 @@ interface Options {
   routes?: RouteObject[];
   /** The router's basename, as when the app is served from a sub-folder. */
   basename?: string;
+  /** The demo AI client. Defaults to none, as on a site without an API. */
+  aiClient?: AiClient | null;
 }
 
 /**
@@ -44,6 +48,7 @@ export function renderRoute(
     now = TEST_NOW,
     routes = eagerRoutes,
     basename,
+    aiClient = null,
   }: Options = {},
 ) {
   const router = createMemoryRouter(routes, {
@@ -59,22 +64,24 @@ export function renderRoute(
     demoRepository,
     modeStore,
     ...render(
-      <ThemeProvider>
-        <ToastProvider>
-          <DataModeProvider
-            personalRepository={repository}
-            demoRepository={demoRepository}
-            modeStore={modeStore}
-            clock={() => now}
-          >
-            <TransactionDialogProvider>
-              <ReportingMonthProvider now={now}>
-                <RouterProvider router={router} />
-              </ReportingMonthProvider>
-            </TransactionDialogProvider>
-          </DataModeProvider>
-        </ToastProvider>
-      </ThemeProvider>,
+      <AiClientContext value={aiClient}>
+        <ThemeProvider>
+          <ToastProvider>
+            <DataModeProvider
+              personalRepository={repository}
+              demoRepository={demoRepository}
+              modeStore={modeStore}
+              clock={() => now}
+            >
+              <TransactionDialogProvider>
+                <ReportingMonthProvider now={now}>
+                  <RouterProvider router={router} />
+                </ReportingMonthProvider>
+              </TransactionDialogProvider>
+            </DataModeProvider>
+          </ToastProvider>
+        </ThemeProvider>
+      </AiClientContext>,
     ),
   };
 }

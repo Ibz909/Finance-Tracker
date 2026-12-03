@@ -1,10 +1,12 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, RotateCcw } from 'lucide-react';
+import { flushSync } from 'react-dom';
 import { useForm, useWatch } from 'react-hook-form';
 import { Button } from '../../components/ui/Button';
 import { FormField } from '../../components/ui/FormField';
 import { CONTROL_CLASS, fieldA11yProps } from '../../components/ui/formControl';
 import { getCategoriesByType, isCategoryForType } from '../../constants/categories';
+import { useDemoAi } from '../../hooks/useAiClient';
 import { useClock } from '../../hooks/useAppData';
 import { useRecurringActions } from '../../hooks/useRecurringActions';
 import { useToast } from '../../hooks/useToast';
@@ -16,9 +18,13 @@ import {
   MERCHANT_MAX_LENGTH,
   NOTES_MAX_LENGTH,
 } from '../../models/transaction';
+import { suggestCategory } from '../../shared/categorisation/rules';
+import type { TransactionDraftFromText } from '../../shared/api/contracts';
 import { todayIsoDate } from '../../utils/dates';
+import { penceToInputValue } from '../../utils/money';
 import { earliestStartDate, MAX_BACKDATE_MONTHS } from '../recurring/recurringCommands';
 import { FREQUENCY_LABELS } from '../../shared/finance/schedule';
+import { DescribeTransaction } from './DescribeTransaction';
 import type { TransactionEntry, TransactionEntryValues } from './transactionEntrySchema';
 import { toEntryValues, transactionEntrySchema } from './transactionEntrySchema';
 import { categoryTypeFor, emptyFormValues, toFormValues } from './transactionFormSchema';
@@ -63,6 +69,7 @@ export function TransactionForm({ transaction, onDone }: TransactionFormProps) {
   const { addSchedule } = useRecurringActions();
   const { showToast } = useToast();
   const today = todayIsoDate(useClock()());
+  const demoAi = useDemoAi();
 
   const {
     register,
@@ -83,6 +90,34 @@ export function TransactionForm({ transaction, onDone }: TransactionFormProps) {
   // transaction stays a single record, and refunds and transfers don't repeat.
   const canRepeat = !transaction && (type === 'income' || type === 'expense');
   const repeats = useWatch({ control, name: 'repeats' }) && canRepeat;
+
+  // A local rule's suggestion while no category is chosen. Runs in the
+  // browser, so nothing is sent anywhere, in either mode.
+  const [categoryId, description, merchant] = useWatch({
+    control,
+    name: ['categoryId', 'description', 'merchant'],
+  });
+  const suggestedId =
+    categoryType && !categoryId
+      ? suggestCategory({ type: categoryType, description, merchant })
+      : undefined;
+  const suggested = suggestedId
+    ? getCategoriesByType(categoryType ?? 'expense').find((c) => c.id === suggestedId)
+    : undefined;
+
+  function fillFromDraft(draft: TransactionDraftFromText) {
+    const options = { shouldDirty: true, shouldValidate: false } as const;
+    // Render the new type's category list first, or its categories wouldn't
+    // exist yet as options and the category would be lost.
+    flushSync(() => {
+      setValue('type', draft.type, options);
+    });
+    setValue('amount', penceToInputValue(draft.amountPence), options);
+    setValue('categoryId', draft.categoryId, options);
+    setValue('description', draft.description, options);
+    setValue('merchant', draft.merchant ?? '', options);
+    setValue('date', draft.date, options);
+  }
 
   function onSubmit(entry: TransactionEntry) {
     const result =
@@ -111,6 +146,8 @@ export function TransactionForm({ transaction, onDone }: TransactionFormProps) {
 
   return (
     <form noValidate onSubmit={(event) => void handleSubmit(onSubmit)(event)} className="space-y-5">
+      {demoAi && !transaction && <DescribeTransaction client={demoAi} onDraft={fillFromDraft} />}
+
       <fieldset>
         <legend className="mb-1.5 text-sm font-medium">Type</legend>
         {/* Two by two on phones, one row from 640px. */}
@@ -197,6 +234,20 @@ export function TransactionForm({ transaction, onDone }: TransactionFormProps) {
               </option>
             ))}
           </select>
+          {suggested && (
+            <p className="mt-1.5 flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
+              Suggested: {suggested.label}
+              <button
+                type="button"
+                className="rounded-sm font-medium text-accent hover:underline"
+                onClick={() => {
+                  setValue('categoryId', suggested.id, { shouldDirty: true, shouldValidate: true });
+                }}
+              >
+                Use {suggested.label}
+              </button>
+            </p>
+          )}
         </FormField>
       )}
 
@@ -272,6 +323,20 @@ export function TransactionForm({ transaction, onDone }: TransactionFormProps) {
               </option>
             ))}
           </select>
+          {suggested && (
+            <p className="mt-1.5 flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
+              Suggested: {suggested.label}
+              <button
+                type="button"
+                className="rounded-sm font-medium text-accent hover:underline"
+                onClick={() => {
+                  setValue('categoryId', suggested.id, { shouldDirty: true, shouldValidate: true });
+                }}
+              >
+                Use {suggested.label}
+              </button>
+            </p>
+          )}
         </FormField>
       )}
 

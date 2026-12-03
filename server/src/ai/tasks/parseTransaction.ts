@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { PARSE_TEXT_MAX_LENGTH } from '../../../../src/shared/api/contracts';
 import { CATEGORY_DEFINITIONS, getCategoryDefinition } from '../../../../src/shared/categories';
 import { suggestCategory } from '../../../../src/shared/categorisation/rules';
 import { DESCRIPTION_MAX_LENGTH, MERCHANT_MAX_LENGTH } from '../../../../src/models/transaction';
@@ -9,7 +10,8 @@ import type { AiProvider, AiReply } from '../provider';
 import { AiUnavailableError } from '../provider';
 import { BASE_RULES, quoteAsData, runStructured } from '../run';
 
-export const PARSE_TEXT_MAX_LENGTH = 300;
+/** Shared with the browser app, which limits the field to the same length. */
+export { PARSE_TEXT_MAX_LENGTH };
 /** A described transaction may be dated up to this many months ago. */
 export const PARSE_MAX_MONTHS_AGO = 12;
 

@@ -93,6 +93,12 @@ server/
   - Guardrails: system rules and user text travel in separate messages, with user text JSON-quoted and labelled as data; every reply is schema-validated, then re-validated with the app's own rules (amount parser, date range, category type); insights are refused if they read as advice or mention a figure or percentage the model wasn't given; local rules (`src/shared/categorisation`) decide the category whenever they match, so the model is asked only when they don't.
   - A separate AI rate limit of 10 requests a minute per client, on top of the general 60.
   - The daily neuron budget guard (section 7) needs KV, so it waits for deployment. Until then, Workers AI's own hard stop at 10,000 neurons applies and surfaces as reason `quota`.
+- **As built in Phase 3b (3 Dec 2026), the browser side:**
+  - `src/services/api/aiClient.ts` calls the AI routes with no credentials, a 25-second timeout, and checks every response against `src/shared/api/contracts.ts`. The Worker's tests check its responses against the same schemas.
+  - The client exists only when an API is configured: `VITE_API_BASE_URL` (a public address, never a secret), or the local Worker during development. A production build without it, like the live site today, has no AI features at all.
+  - AI features appear only in demo mode: "Month in brief" on Overview (written on request, cached in memory per month and day) and "Describe it" in Add transaction (fills the form; nothing is saved until the person adds it).
+  - Local category suggestions (`src/shared/categorisation`) run in the browser in both modes and send nothing.
+  - A Vite plugin (`build/csp.ts`) adds a meta Content Security Policy to production builds: only the app's own files, the inline theme script by its SHA-256 hash, and network calls to the app's origin and the API. `frame-ancestors` can't be set by a meta tag on GitHub Pages.
 - **Local development:** `npm run worker:dev` uses the mock provider and never contacts Cloudflare. `npm run worker:dev:ai` (the `ai` environment in `wrangler.jsonc`) adds a remote `AI` binding: Workers AI has no local simulation, so it needs the owner's free account and `wrangler login`, and uses the same free allocation. Tests and CI use the mock and make no calls.
 - **Secrets:** none are needed for Workers AI. The simulated bank's webhook signing key is a Worker secret, and Plaid sandbox keys (if adopted) would be too. Nothing secret goes into `VITE_*` variables.
 
