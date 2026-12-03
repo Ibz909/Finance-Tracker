@@ -1,5 +1,9 @@
 import { z } from 'zod';
-import type { Logger } from './lib/logger';
+import type { AiModelId } from './ai/models';
+import { DEFAULT_AI_MODEL, isAiModelId } from './ai/models';
+import type { AiProvider } from './ai/provider';
+import type { AiBinding } from './ai/workersAiProvider';
+import type { AiLog, Logger } from './lib/logger';
 
 /**
  * The shape of Cloudflare's Rate Limiting binding, so the binding can be
@@ -15,6 +19,12 @@ export interface Bindings {
   ALLOWED_ORIGINS?: string;
   /** Optional. Used only once it is confirmed to be free on the Workers Free plan. */
   RATE_LIMITER?: RateLimiter;
+  /** As RATE_LIMITER, for the stricter limit on AI routes. */
+  AI_RATE_LIMITER?: RateLimiter;
+  /** The Workers AI binding: present only with `npm run worker:dev:ai` (or once deployed). */
+  AI?: AiBinding;
+  /** Which shortlisted model to use; defaults to gpt-oss-20b. */
+  AI_MODEL?: string;
 }
 
 const origin = z
@@ -35,9 +45,10 @@ const origin = z
 export const configSchema = z.object({
   environment: z.enum(['development', 'production']),
   allowedOrigins: z.array(origin).min(1),
+  aiModel: z.string().refine(isAiModelId, 'AI_MODEL must be one of the shortlisted models'),
 });
 
-export type Config = z.infer<typeof configSchema>;
+export type Config = z.infer<typeof configSchema> & { aiModel: AiModelId };
 
 export type ConfigResult = { ok: true; config: Config } | { ok: false; problem: string };
 
@@ -49,6 +60,7 @@ export function parseConfig(bindings: Bindings): ConfigResult {
       .split(',')
       .map((value) => value.trim())
       .filter(Boolean),
+    aiModel: bindings.AI_MODEL ?? DEFAULT_AI_MODEL,
   });
   return result.success
     ? { ok: true, config: result.data }
@@ -59,6 +71,8 @@ export function parseConfig(bindings: Bindings): ConfigResult {
 export interface Variables {
   requestId: string;
   config: Config;
+  /** Set by AI routes, for the request's log line. */
+  ai?: AiLog;
 }
 
 export interface AppEnv {
@@ -72,4 +86,11 @@ export interface AppOptions {
   logger?: Logger;
   /** Used when no RATE_LIMITER binding is present. */
   rateLimiter?: RateLimiter;
+  /** Used when no AI_RATE_LIMITER binding is present. */
+  aiRateLimiter?: RateLimiter;
+  /**
+   * Overrides provider selection (tests). `null` means no AI is available.
+   * Otherwise: the binding if present, the mock in development, else none.
+   */
+  aiProvider?: AiProvider | null;
 }

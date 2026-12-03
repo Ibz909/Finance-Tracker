@@ -1,20 +1,11 @@
 import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
 import type { AppEnv } from '../../env';
-import { ApiError } from '../../lib/errors';
+import { demoMonth, MonthQuerySchema } from '../../lib/demoMonth';
 import { errorResponses } from '../../schemas';
 import { getCategoryDefinition } from '../../../../src/shared/categories';
-import { DEMO_MONTHS, generateDemoData } from '../../../../src/shared/demo/demoData';
+import { generateDemoData } from '../../../../src/shared/demo/demoData';
 import { cashFlow, transactionsInMonth } from '../../../../src/shared/finance/totals';
 import { spendingByCategory } from '../../../../src/shared/finance/spending';
-import { currentMonthKey, formatMonthLabel, shiftMonth } from '../../../../src/utils/dates';
-
-const QuerySchema = z.object({
-  month: z
-    .string()
-    .regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Use the format YYYY-MM, like 2026-11')
-    .optional()
-    .openapi({ param: { name: 'month', in: 'query' }, example: '2026-11' }),
-});
 
 const SummarySchema = z
   .object({
@@ -41,7 +32,7 @@ const route = createRoute({
   summary: 'One month of the fictional demo',
   description:
     'Income, spending and spending by category for a month of the server’s own synthetic demo data, using the same finance engine as the app. It never receives or returns anyone’s real data. Amounts are in pence.',
-  request: { query: QuerySchema },
+  request: { query: MonthQuerySchema },
   responses: {
     200: { description: 'The summary', content: { 'application/json': { schema: SummarySchema } } },
     ...errorResponses,
@@ -51,16 +42,7 @@ const route = createRoute({
 export function demoSummaryRoutes(now: () => Date) {
   return new OpenAPIHono<AppEnv>().openapi(route, (c) => {
     const time = now();
-    const latest = currentMonthKey(time);
-    const earliest = shiftMonth(latest, -(DEMO_MONTHS - 1));
-    const month = c.req.valid('query').month ?? latest;
-    if (month < earliest || month > latest) {
-      throw new ApiError(
-        400,
-        'BAD_REQUEST',
-        `The demo covers ${formatMonthLabel(earliest)} to ${formatMonthLabel(latest)}.`,
-      );
-    }
+    const month = demoMonth(c.req.valid('query').month, time);
 
     const { transactions } = generateDemoData(time);
     const flow = cashFlow(transactionsInMonth(transactions, month));

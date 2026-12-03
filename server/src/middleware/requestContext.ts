@@ -21,6 +21,7 @@ export function requestContext(logger: Logger, now: () => number = () => Date.no
       status: c.res.status,
       durationMs: now() - started,
       ...(c.error ? { error: c.error.name } : {}),
+      ...(c.var.ai ? { ai: c.var.ai } : {}),
     });
   });
 }

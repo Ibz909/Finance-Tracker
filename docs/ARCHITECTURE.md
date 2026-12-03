@@ -39,7 +39,7 @@ flowchart LR
 
   UI -- "demo questions, short typed text" --> API
   AISvc --> WAI[Workers AI binding<br/>10k neurons/day free]
-  AISvc --> MockAI[Mock provider<br/>tests only]
+  AISvc --> MockAI[Mock provider<br/>tests and local dev]
   API -. optional .-> Plaid[Plaid Sandbox<br/>free, optional adapter]
 ```
 
@@ -76,7 +76,7 @@ server/
     services/tools/       tool registry: definitions, arg schemas, handlers on the synthetic dataset
     services/bank/        BankingProvider interface; simulatedBank; plaidSandbox (optional, later)
     lib/                  errors, redacting logger, ids, hmac
-  wrangler.toml           AI binding, KV namespace; no paid features
+  wrangler.jsonc          AI binding (opt-in env), KV namespace later; no paid features
   test/                   Vitest against the mock provider
 ```
 
@@ -86,7 +86,14 @@ server/
   - Middleware order: request ID and log line, security headers, `no-store`, config validation, CORS, rate limit, body limit. Errors from any of them use the same envelope.
   - Rate limiting uses a `RateLimiter` interface shaped like Cloudflare's binding: in memory locally (best-effort per isolate if deployed), the binding when configured. The binding's docs don't state Free-plan availability or cost, so it's confirmed before use. The platform's 100,000-requests-a-day cap is the hard backstop and rejects rather than bills.
   - Tests run in Node with `app.request()`; Cloudflare's Workers test pool doesn't yet support Vitest 5.
-- **Local development:** `wrangler dev` runs the Worker. The Workers AI binding calls Cloudflare even in local development, so it uses the same free allocation. Tests use the mock provider and make no calls.
+- **As built in Phase 3a (3 Dec 2026):**
+  - AI code lives in `server/src/ai/` (not `services/ai/`): `provider.ts` (the `AiProvider` interface and `AiUnavailableError` with a reason), `workersAiProvider.ts` (the binding adapter, which reads both the Chat Completions and Workers AI reply shapes, with a 20-second timeout), `mockProvider.ts`, `models.ts` (the shortlist), `run.ts` (JSON parsing and Zod validation of every reply), `guards.ts` and one file per task in `tasks/`.
+  - Routes: `GET /api/v1/ai/insights`, `POST /api/v1/ai/parse-transaction`, `POST /api/v1/ai/categorise`. Chat with tools is not built yet.
+  - Provider choice: an injected provider (tests), else the `AI` binding, else the mock in development, else none (production without a binding returns `503 AI_UNAVAILABLE`, or the calculated summary for insights).
+  - Guardrails: system rules and user text travel in separate messages, with user text JSON-quoted and labelled as data; every reply is schema-validated, then re-validated with the app's own rules (amount parser, date range, category type); insights are refused if they read as advice or mention a figure or percentage the model wasn't given; local rules (`src/shared/categorisation`) decide the category whenever they match, so the model is asked only when they don't.
+  - A separate AI rate limit of 10 requests a minute per client, on top of the general 60.
+  - The daily neuron budget guard (section 7) needs KV, so it waits for deployment. Until then, Workers AI's own hard stop at 10,000 neurons applies and surfaces as reason `quota`.
+- **Local development:** `npm run worker:dev` uses the mock provider and never contacts Cloudflare. `npm run worker:dev:ai` (the `ai` environment in `wrangler.jsonc`) adds a remote `AI` binding: Workers AI has no local simulation, so it needs the owner's free account and `wrangler login`, and uses the same free allocation. Tests and CI use the mock and make no calls.
 - **Secrets:** none are needed for Workers AI. The simulated bank's webhook signing key is a Worker secret, and Plaid sandbox keys (if adopted) would be too. Nothing secret goes into `VITE_*` variables.
 
 ## 6. Workers AI model shortlist (verified 2 Dec 2026)
