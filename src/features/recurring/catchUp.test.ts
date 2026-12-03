@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { makeSchedule, makeTransaction } from '../../test/fixtures';
-import { catchUpAll, catchUpSchedule, dayAfter, recurringTransactionId } from './catchUp';
+import { dayAfter } from '../../shared/finance/schedule';
+import { catchUpAll, catchUpSchedule, recurringTransactionId } from './catchUp';
 
 const NOW = '2026-11-15T12:00:00.000Z';
 const ctx = { today: '2026-11-15', now: NOW, existingIds: new Set<string>() };

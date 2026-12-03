@@ -2,21 +2,27 @@ import { render } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { RouteObject } from 'react-router';
 import { createMemoryRouter, RouterProvider } from 'react-router';
-import { AppDataProvider } from '../context/AppDataProvider';
+import { DataModeProvider } from '../context/DataModeProvider';
 import { ReportingMonthProvider } from '../context/ReportingMonthProvider';
 import { ThemeProvider } from '../context/ThemeProvider';
 import { ToastProvider } from '../context/ToastProvider';
 import { TransactionDialogProvider } from '../context/TransactionDialogProvider';
 import type { DataRepository } from '../services/storage/DataRepository';
 import { createMemoryRepository } from '../services/storage/memoryRepository';
+import type { DataMode } from '../services/storage/modeStore';
+import { createMemoryModeStore } from '../services/storage/modeStore';
 import { eagerRoutes } from './eagerRoutes';
 
 /** Fixed "today" for tests: 15 November 2026, local time. */
 export const TEST_NOW = new Date(2026, 10, 15, 12, 0);
 
 interface Options {
-  /** Defaults to an empty in-memory repository, isolated per test. */
+  /** Your own data. Defaults to an empty in-memory repository, isolated per test. */
   repository?: DataRepository;
+  /** The demo data. Defaults to an empty in-memory repository, so demo mode generates it. */
+  demoRepository?: DataRepository;
+  /** The mode the app opens in. Defaults to personal. */
+  mode?: DataMode;
   /** "Today" for the reporting month and recurring payments. Defaults to TEST_NOW. */
   now?: Date;
   /** Defaults to the app's routes with pages imported directly (no waiting). */
@@ -33,6 +39,8 @@ export function renderRoute(
   path = '/',
   {
     repository = createMemoryRepository(),
+    demoRepository = createMemoryRepository(),
+    mode = 'personal',
     now = TEST_NOW,
     routes = eagerRoutes,
     basename,
@@ -43,21 +51,29 @@ export function renderRoute(
     ...(basename === undefined ? {} : { basename }),
   });
   const user = userEvent.setup();
+  const modeStore = createMemoryModeStore(mode);
   return {
     user,
     router,
     repository,
+    demoRepository,
+    modeStore,
     ...render(
       <ThemeProvider>
-        <AppDataProvider repository={repository} clock={() => now}>
-          <ToastProvider>
+        <ToastProvider>
+          <DataModeProvider
+            personalRepository={repository}
+            demoRepository={demoRepository}
+            modeStore={modeStore}
+            clock={() => now}
+          >
             <TransactionDialogProvider>
               <ReportingMonthProvider now={now}>
                 <RouterProvider router={router} />
               </ReportingMonthProvider>
             </TransactionDialogProvider>
-          </ToastProvider>
-        </AppDataProvider>
+          </DataModeProvider>
+        </ToastProvider>
       </ThemeProvider>,
     ),
   };

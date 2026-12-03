@@ -111,15 +111,6 @@ describe('Transactions page', () => {
       screen.getByRole('button', { name: 'Actions for Haircut, 24 Oct 2026' }),
     ).toBeInTheDocument();
   });
-
-  it('labels demo records', () => {
-    renderRoute('/transactions?month=all', {
-      repository: seeded({ description: 'Sample', isDemo: true }),
-    });
-
-    expect(rows()[0]).toHaveTextContent('Sample');
-    expect(rows()[0]).toHaveTextContent('· Demo');
-  });
 });
 
 describe('Adding a transaction', () => {

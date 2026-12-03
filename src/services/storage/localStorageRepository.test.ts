@@ -166,6 +166,22 @@ describe('clearBackups', () => {
     );
   });
 
+  it('keeps the demo and personal backup copies apart', () => {
+    const personalCopy = `${STORAGE_KEYS.dataBackupPrefix}2026-01-01T00:00:00.000Z`;
+    const demoCopy = `${STORAGE_KEYS.demoBackupPrefix}2026-01-01T00:00:00.000Z`;
+    localStorage.setItem(personalCopy, 'mine');
+    localStorage.setItem(demoCopy, 'demo');
+
+    const demo = createLocalStorageRepository({
+      key: STORAGE_KEYS.demo,
+      backupPrefix: STORAGE_KEYS.demoBackupPrefix,
+    });
+    expect(demo.clearBackups()).toEqual({ ok: true });
+
+    expect(localStorage.getItem(personalCopy)).toBe('mine');
+    expect(localStorage.getItem(demoCopy)).toBeNull();
+  });
+
   it('reports when storage is unavailable', () => {
     const blocked = createLocalStorageRepository({
       getStorage: () => {

@@ -19,9 +19,7 @@ export function TransactionFormDialog({ state, onClose }: TransactionFormDialogP
       open={open}
       onClose={onClose}
       title={editing ? 'Edit transaction' : 'Add transaction'}
-      description={
-        editing?.isDemo ? 'This is fictional demo data.' : 'Amounts are in pounds sterling (£).'
-      }
+      description={'Amounts are in pounds sterling (£).'}
     >
       <TransactionForm key={editing?.id ?? 'new'} transaction={editing} onDone={onClose} />
     </Dialog>

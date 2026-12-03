@@ -1,5 +1,5 @@
 import { RouterProvider } from 'react-router';
-import { AppDataProvider } from '../context/AppDataProvider';
+import { DataModeProvider } from '../context/DataModeProvider';
 import { ReportingMonthProvider } from '../context/ReportingMonthProvider';
 import { ThemeProvider } from '../context/ThemeProvider';
 import { ToastProvider } from '../context/ToastProvider';
@@ -9,15 +9,16 @@ import { router } from './router';
 export function App() {
   return (
     <ThemeProvider>
-      <AppDataProvider>
-        <ToastProvider>
+      {/* Outside the data, so a toast survives switching between your data and the demo. */}
+      <ToastProvider>
+        <DataModeProvider>
           <TransactionDialogProvider>
             <ReportingMonthProvider>
               <RouterProvider router={router} />
             </ReportingMonthProvider>
           </TransactionDialogProvider>
-        </ToastProvider>
-      </AppDataProvider>
+        </DataModeProvider>
+      </ToastProvider>
     </ThemeProvider>
   );
 }

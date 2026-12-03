@@ -41,7 +41,6 @@ export function CategoryBudgetRow({ progress, onEdit, onDelete }: CategoryBudget
           <h3 className="font-medium">{name}</h3>
           <p className="text-sm text-muted-foreground">
             {formatPence(spentPence)} of {formatPence(budget.limitPence)}
-            {budget.isDemo && ' · Demo'}
           </p>
         </div>
         {/* Beside the name when there's room; under the bar on the narrowest phones. */}

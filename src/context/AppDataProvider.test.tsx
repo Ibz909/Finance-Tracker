@@ -157,3 +157,37 @@ describe('AppDataProvider', () => {
     expect(result.current.status.load.status).toBe('ok');
   });
 });
+
+describe('AppDataProvider starting data', () => {
+  const seed = makeTransaction({ id: 'seeded', date: '2026-11-01' });
+  const createInitialData = () => ({ ...createEmptyAppData(), transactions: [seed] });
+
+  function renderSeeded(repository: DataRepository) {
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <AppDataProvider
+        repository={repository}
+        clock={() => new Date(2026, 10, 15, 12)}
+        createInitialData={createInitialData}
+      >
+        {children}
+      </AppDataProvider>
+    );
+    return renderHook(() => useAppData(), { wrapper });
+  }
+
+  it('generates and saves it when nothing is stored yet', () => {
+    const repository = createMemoryRepository();
+    const { result } = renderSeeded(repository);
+
+    expect(result.current.transactions).toEqual([seed]);
+    expect(repository.saved?.transactions).toEqual([seed]);
+  });
+
+  it('keeps stored data, and its changes, instead of generating again', () => {
+    const kept = makeTransaction({ id: 'kept' });
+    const repository = createMemoryRepository({ ...createEmptyAppData(), transactions: [kept] });
+    const { result } = renderSeeded(repository);
+
+    expect(result.current.transactions).toEqual([kept]);
+  });
+});

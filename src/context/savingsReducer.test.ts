@@ -65,26 +65,4 @@ describe('savings goals in the reducer', () => {
       appDataReducer(before, { type: 'contributionAdded', contribution: makeContribution('nope') }),
     ).toBe(before);
   });
-
-  it('loads demo goals in place of earlier ones and clears only demo records', () => {
-    const real = makeGoal({ id: 'real' });
-    const realDeposit = makeContribution('real');
-    const oldDemo = makeGoal({ id: 'demo-old', isDemo: true });
-    const newDemo = makeGoal({ id: 'demo-new', isDemo: true });
-    const demoDeposit = makeContribution('demo-new', { isDemo: true });
-
-    let state = appDataReducer(stateWith([real, oldDemo], [realDeposit]), {
-      type: 'demoDataLoaded',
-      transactions: [],
-      budgets: [],
-      goals: [newDemo],
-      contributions: [demoDeposit],
-    });
-    expect(state.savingsGoals).toEqual([real, newDemo]);
-    expect(state.goalContributions).toEqual([realDeposit, demoDeposit]);
-
-    state = appDataReducer(state, { type: 'demoDataCleared' });
-    expect(state.savingsGoals).toEqual([real]);
-    expect(state.goalContributions).toEqual([realDeposit]);
-  });
 });

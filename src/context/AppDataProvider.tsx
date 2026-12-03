@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { DataRepository } from '../services/storage/DataRepository';
+import type { AppData } from '../models/appData';
+import type { DataRepository, LoadResult } from '../services/storage/DataRepository';
 import { createLocalStorageRepository } from '../services/storage/localStorageRepository';
 import { nowIsoDateTime, todayIsoDate } from '../utils/dates';
 import type { RecurringCatchUp, StorageStatus } from './appDataContext';
@@ -23,6 +24,8 @@ interface AppDataProviderProps {
   repository?: DataRepository;
   /** The current time. Injectable so tests never depend on the real date. */
   clock?: () => Date;
+  /** Data to start with when nothing is stored yet (the demo dataset). */
+  createInitialData?: (now: Date) => AppData;
 }
 
 /**
@@ -38,18 +41,26 @@ export function AppDataProvider({
   children,
   repository = defaultRepository,
   clock = systemClock,
+  createInitialData,
 }: AppDataProviderProps) {
   // Loading also adds any recurring payments that fell due while the app
   // was closed. Both steps are pure, so this is safe in an initialiser.
   const [initial] = useState(() => {
-    const load = repository.load();
+    const loaded = repository.load();
     const time = clock();
+    const generated = loaded.status === 'empty' && createInitialData !== undefined;
+    const load: LoadResult = generated ? { status: 'ok', data: createInitialData(time) } : loaded;
     const data = appDataReducer(load.data, {
       type: 'recurringCaughtUp',
       today: todayIsoDate(time),
       now: nowIsoDateTime(time),
     });
-    return { load, data, added: data.transactions.length - load.data.transactions.length };
+    return {
+      load,
+      data,
+      generated,
+      added: data.transactions.length - load.data.transactions.length,
+    };
   });
   const initialLoad = initial.load;
   const [data, setData] = useState(initial.data);
@@ -70,11 +81,12 @@ export function AppDataProvider({
     [repository],
   );
 
-  // Persist payments added on load. This is what effects are for: syncing
+  // Persist payments added on load, and generated starting data. This is what effects are for: syncing
   // with an outside system after render. It sets no state; if the save
   // fails, the next change retries it and reports the problem.
+  // Generated starting data is saved the same way.
   useEffect(() => {
-    if (initial.data !== initial.load.data) repository.save(initial.data);
+    if (initial.data !== initial.load.data || initial.generated) repository.save(initial.data);
   }, [initial, repository]);
 
   const [catchUpDismissed, setCatchUpDismissed] = useState(false);

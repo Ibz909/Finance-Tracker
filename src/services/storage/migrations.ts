@@ -14,13 +14,52 @@ export type Migration = (data: unknown) => unknown;
  *   4 → 5  Transactions gain optional `kind` (refund, transfer) and
  *          `merchant`. Existing records need no change: absent means an
  *          ordinary transaction with no merchant.
+ *   5 → 6  Demo data moves to its own storage key. Fictional demo records
+ *          (isDemo: true) left in personal data by the old switch are
+ *          removed, with any deposits into a removed demo goal. This is
+ *          the one deliberate removal: the records were generated, and
+ *          demo mode makes them again. Records without the flag are kept.
  */
 export const MIGRATIONS: Readonly<Record<number, Migration>> = {
   1: (data) => (isRecord(data) ? { ...data, budgets: [] } : data),
   2: (data) => (isRecord(data) ? { ...data, recurringSchedules: [] } : data),
   3: (data) => (isRecord(data) ? { ...data, savingsGoals: [], goalContributions: [] } : data),
   4: (data) => data,
+  5: removeDemoRecords,
 };
+
+const COLLECTIONS = [
+  'transactions',
+  'budgets',
+  'recurringSchedules',
+  'savingsGoals',
+  'goalContributions',
+] as const;
+
+function isDemoRecord(value: unknown): boolean {
+  return isRecord(value) && value.isDemo === true;
+}
+
+function removeDemoRecords(data: unknown): unknown {
+  if (!isRecord(data)) return data;
+  const next: Record<string, unknown> = { ...data };
+  for (const name of COLLECTIONS) {
+    const list = data[name];
+    if (Array.isArray(list)) next[name] = list.filter((item) => !isDemoRecord(item));
+  }
+  // A deposit into a removed demo goal would otherwise be an orphan.
+  const goals = Array.isArray(data.savingsGoals) ? data.savingsGoals : [];
+  const demoGoalIds = new Set(
+    goals.filter(isDemoRecord).map((goal) => (isRecord(goal) ? goal.id : undefined)),
+  );
+  const contributions = next.goalContributions;
+  if (Array.isArray(contributions) && demoGoalIds.size > 0) {
+    next.goalContributions = contributions.filter(
+      (item) => !(isRecord(item) && demoGoalIds.has(item.goalId)),
+    );
+  }
+  return next;
+}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);

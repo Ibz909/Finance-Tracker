@@ -1,9 +1,7 @@
-import { addDays } from 'date-fns';
 import type { RecurringSchedule } from '../../models/recurring';
 import type { Transaction } from '../../models/transaction';
 import type { IsoDate } from '../../utils/dates';
-import { parseIsoDate, toIsoDate } from '../../utils/dates';
-import { dueDatesBetween, firstOccurrenceOnOrAfter } from '../../shared/finance/schedule';
+import { dayAfter, dueDatesBetween, firstOccurrenceOnOrAfter } from '../../shared/finance/schedule';
 
 /**
  * The ID of the transaction created for a schedule's payment on a date.
@@ -11,10 +9,6 @@ import { dueDatesBetween, firstOccurrenceOnOrAfter } from '../../shared/finance/
  */
 export function recurringTransactionId(scheduleId: string, date: IsoDate): string {
   return `rec-${scheduleId}-${date}`;
-}
-
-export function dayAfter(date: IsoDate): IsoDate {
-  return toIsoDate(addDays(parseIsoDate(date), 1));
 }
 
 /**

@@ -4,18 +4,11 @@ import { budgetKey, budgetSchema } from '../../models/budget';
 import { recurringScheduleSchema } from '../../models/recurring';
 import { goalContributionSchema, savingsGoalSchema } from '../../models/savings';
 import { transactionSchema } from '../../models/transaction';
-import {
-  makeBudget,
-  makeContribution,
-  makeGoal,
-  makeSchedule,
-  makeTransaction,
-} from '../../test/fixtures';
 import { todayIsoDate } from '../../utils/dates';
-import { getMonthBudgets } from '../../shared/finance/budgets';
-import { catchUpAll } from '../recurring/catchUp';
-import { nthOccurrence } from '../../shared/finance/schedule';
-import { savedPence } from '../../shared/finance/goals';
+import { getMonthBudgets } from '../finance/budgets';
+import { catchUpAll } from '../../features/recurring/catchUp';
+import { nthOccurrence } from '../finance/schedule';
+import { savedPence } from '../finance/goals';
 import {
   DEMO_ID_PREFIX,
   DEMO_MONTHS,
@@ -23,7 +16,7 @@ import {
   generateDemoGoals,
   generateDemoSchedules,
   generateDemoTransactions,
-  hasDemoData,
+  generateDemoData,
 } from './demoData';
 
 const NOW = new Date(2026, 10, 15, 12, 0); // 15 November 2026, local time
@@ -152,29 +145,18 @@ describe('generateDemoGoals', () => {
   });
 });
 
-describe('hasDemoData', () => {
-  it('is false with no data, or only real data', () => {
-    expect(hasDemoData(createEmptyAppData())).toBe(false);
-    expect(
-      hasDemoData({
-        ...createEmptyAppData(),
-        transactions: [makeTransaction({ isDemo: false })],
-        budgets: [makeBudget({ isDemo: false })],
-        recurringSchedules: [makeSchedule({ isDemo: false })],
-        savingsGoals: [makeGoal({ isDemo: false })],
-        goalContributions: [makeContribution('goal-1', { isDemo: false })],
-      }),
-    ).toBe(false);
-  });
-
-  it.each([
-    ['transactions', { transactions: [makeTransaction({ isDemo: true })] }],
-    ['budgets', { budgets: [makeBudget({ isDemo: true })] }],
-    ['recurringSchedules', { recurringSchedules: [makeSchedule({ isDemo: true })] }],
-    ['savingsGoals', { savingsGoals: [makeGoal({ isDemo: true })] }],
-    ['goalContributions', { goalContributions: [makeContribution('goal-1', { isDemo: true })] }],
-  ])('is true when %s include a demo record', (_name, records) => {
-    expect(hasDemoData({ ...createEmptyAppData(), ...records })).toBe(true);
+describe('generateDemoData', () => {
+  it('gathers every demo collection, with default settings', () => {
+    const data = generateDemoData(NOW);
+    const { goals, contributions } = generateDemoGoals(NOW);
+    expect(data).toEqual({
+      ...createEmptyAppData(),
+      transactions: generateDemoTransactions(NOW),
+      budgets: generateDemoBudgets(NOW),
+      recurringSchedules: generateDemoSchedules(NOW),
+      savingsGoals: goals,
+      goalContributions: contributions,
+    });
   });
 });
 

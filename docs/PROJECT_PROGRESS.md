@@ -1,6 +1,6 @@
 # PencePlot: project progress
 
-_Updated 2 Dec 2026 (revision 2: zero-cost requirement)._
+_Updated 3 Dec 2026 (revision 2: zero-cost requirement)._
 
 ## Current phase
 
@@ -14,7 +14,7 @@ _Updated 2 Dec 2026 (revision 2: zero-cost requirement)._
 
 ## Key findings
 
-- Client-only, local-first app. Data is integer pence. Zod-validated localStorage with migrations (schema v4). 805 tests in 69 files.
+- Client-only, local-first app. Data is integer pence. Zod-validated localStorage with migrations (schema v4 at audit; v6 after Phase 1). 805 tests in 69 files.
 - Gaps:
   - no backend
   - calculations spread across seven modules
@@ -61,6 +61,16 @@ _Updated 2 Dec 2026 (revision 2: zero-cost requirement)._
   - Recurring payments that fell due are added after a restore.
   - The reset warning now points to the backup.
   - 878 tests.
+
+- **1d, separate demo mode (built, in review):**
+  - Demo data now lives in its own storage key, `finance-tracker:demo`, and the chosen mode in `finance-tracker:mode` (personal is the default). Switching mode loads the other data set; it never writes to the other key.
+  - The first visit to demo mode generates about six months of fictional data. Changes made in the demo stay in the demo, and Settings → Demo mode can reset it.
+  - The top-bar switch is now "Demo mode". In demo mode a banner on every page says the data is fictional and offers "Switch to my data". Focus returns to the switch (or the page) after switching.
+  - In demo mode, backup, restore, import and reset are replaced by a note, so they only ever act on your own data.
+  - Storage version 6 removes demo records left in personal data by the old switch (and deposits into removed demo goals). Records without the demo flag are kept.
+  - The per-row "· Demo" tags are gone; the banner covers it.
+  - The demo generator moved to `src/shared/demo`. The shared-code guard now also bans imports from feature folders.
+  - 881 tests.
 
 ## Decisions pending
 
