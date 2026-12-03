@@ -1,0 +1,27 @@
+import { describe, expect, it } from 'vitest';
+import { setup } from './helpers';
+
+interface OpenApiDocument {
+  openapi: string;
+  info: { title: string; version: string };
+  paths: Record<string, Record<string, { responses: Record<string, unknown> }>>;
+  components: { schemas: Record<string, unknown> };
+}
+
+describe('GET /api/v1/openapi.json', () => {
+  it('describes exactly the routes the API serves', async () => {
+    const { call } = setup();
+    const response = await call('/api/v1/openapi.json');
+    const doc = await response.json<OpenApiDocument>();
+
+    expect(response.status).toBe(200);
+    expect(doc.openapi).toBe('3.1.0');
+    expect(doc.info).toMatchObject({ title: 'PencePlot API', version: '0.1.0' });
+    expect(Object.keys(doc.paths).sort()).toEqual(['/api/v1/demo/summary', '/api/v1/health']);
+    expect(Object.keys(doc.paths['/api/v1/demo/summary'] ?? {})).toEqual(['get']);
+    expect(Object.keys(doc.components.schemas).sort()).toEqual(['DemoSummary', 'Error', 'Health']);
+    expect(Object.keys(doc.paths['/api/v1/demo/summary']?.get?.responses ?? {})).toEqual(
+      expect.arrayContaining(['200', '400', '429', '500']),
+    );
+  });
+});

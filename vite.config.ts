@@ -25,14 +25,35 @@ export default defineConfig({
   define: { __APP_VERSION__: JSON.stringify(version) },
   plugins: [react(), tailwindcss()],
   test: {
-    environment: 'jsdom',
-    setupFiles: ['./src/test/setup.ts'],
-    // Only the stylesheet's raw text is needed, by the theme contrast test.
-    css: { include: [/src\/styles\/index\.css/] },
     restoreMocks: true,
     // UK time, matching the app's users: GMT in winter, BST (UTC+1) in
     // summer. Tests that guard against UTC date bugs use summer dates,
     // when local time and UTC differ (see src/utils/dates.test.ts).
     env: { TZ: 'Europe/London' },
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: 'app',
+          include: ['src/**/*.test.{ts,tsx}'],
+          environment: 'jsdom',
+          setupFiles: ['./src/test/setup.ts'],
+          // Only the stylesheet's raw text is needed, by the theme contrast test.
+          css: { include: [/src\/styles\/index\.css/] },
+        },
+      },
+      {
+        extends: true,
+        // The API Worker: plain Node, which has the same fetch Request and
+        // Response classes, so no browser or Cloudflare runtime is needed.
+        // UTC, like the Workers runtime.
+        test: {
+          name: 'server',
+          include: ['server/**/*.test.ts'],
+          environment: 'node',
+          env: { TZ: 'UTC' },
+        },
+      },
+    ],
   },
 });

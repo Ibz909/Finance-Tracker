@@ -38,6 +38,17 @@ export default tseslint.config(
     extends: [js.configs.recommended],
     languageOptions: { globals: globals.node },
   },
+  {
+    // The API Worker: Workers globals, not the browser's, and no React.
+    files: ['server/**/*.ts'],
+    languageOptions: { globals: globals.serviceworker },
+    rules: { 'react-refresh/only-export-components': 'off' },
+  },
+  {
+    // Server tests read files from disk to check code boundaries.
+    files: ['server/test/**/*.ts'],
+    languageOptions: { globals: globals.node },
+  },
   // Must stay last: turns off stylistic rules that would fight Prettier.
   prettier,
 );
