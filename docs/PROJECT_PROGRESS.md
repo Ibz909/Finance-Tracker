@@ -1,10 +1,10 @@
 # PencePlot: project progress
 
-_Updated 3 Dec 2026 (revision 2: zero-cost requirement; Phase 3b)._
+_Updated 3 Dec 2026 (revision 2: zero-cost requirement; Phase 3c)._
 
 ## Current phase
 
-**Phase 3b: the demo AI features in the app.** Built, in review. 3a was merged on 3 Dec 2026 (PR #45).
+**Phase 3c: model evaluation on Workers AI.** Run, in review. 3b was merged on 3 Dec 2026 (PR #46) and checked on the live site.
 
 ## Completed
 
@@ -99,7 +99,7 @@ _Updated 3 Dec 2026 (revision 2: zero-cost requirement; Phase 3b)._
   - Worker bundle: 196 KB gzipped (3 MB Free limit). 987 tests in 86 files.
   - Not yet built: the frontend (3b), real-model evaluation (3c), the KV daily budget guard (needs deployment).
 
-- **3b, the app side (built, in review). No new packages, still no account or deployment.**
+- **3b, the app side (merged, PR #46; live site checked: CSP on every page, no violations, no AI). No new packages, still no account or deployment.**
   - **Demo mode only, and only when an API is configured:**
     - Overview: "<Month> in brief", up to three sentences written on request, labelled "AI-generated from fictional data. Not financial advice." (or "Calculated…" with the reason AI wasn't used), and "Based on the original demo data, not changes you've made." Answers are kept in memory per month, so revisiting costs no allowance.
     - Add transaction: "Describe it". A sentence fills the form's type, amount, category, description, merchant and date; Enter fills rather than saves; the usual checks run when it is added. The field warns against real personal details.
@@ -111,11 +111,19 @@ _Updated 3 Dec 2026 (revision 2: zero-cost requirement; Phase 3b)._
   - Fixed during testing: a draft for income lost its category, because the income categories weren't rendered yet when it was set.
   - 1,027 tests in 91 files.
 
+- **3c, model evaluation (run, in review). First use of Cloudflare: the owner's free account (no payment method), `wrangler login` run by the owner. Nothing deployed.**
+  - `npm run ai:eval` runs 32 fictional cases per model through the real task code and guards, using Wrangler's `getPlatformProxy` for the Workers AI connection (no API key). It is never part of `npm test` or CI, and stops itself at 9,000 estimated neurons a day.
+  - Results: [AI_EVALUATION.md](AI_EVALUATION.md), raw replies in `docs/ai-evaluation/`. About 1,610 neurons used in total, including smoke tests (of 10,000 free a day).
+  - **Default model now `gpt-oss-120b`** (owner approved, 3 Dec 2026); fallback Llama 4 Scout, set through `AI_MODEL`. `gpt-oss-20b`, the earlier default, was ruled out: its insights took 23–54 seconds against a 20-second timeout, and half were replaced by the guards.
+  - Bug found and fixed: the adapter sent gpt-oss models the schema in a wrapper Workers AI silently ignores.
+  - The guards did their job: three insights with invented-looking figures ("£20.7%") were replaced, and every injected instruction was blocked, by the model or by the app's validation.
+  - Neuron rates added to `server/src/ai/models.ts`.
+
 ## Decisions pending
 
 - Whether to override Wrangler's local `ws` version to a patched 8.x (development only).
 - Confirm at deployment whether the Workers Rate Limiting binding is free on the Free plan (the docs don't say).
-- When to create the free Cloudflare account (no payment method) for the 3c model evaluation. The owner runs `npx wrangler login`.
+- Whether a parsed draft whose category doesn't fit its type should keep the rest and leave the category blank, instead of being refused.
 
 ## Known issues
 
@@ -133,4 +141,4 @@ _Updated 3 Dec 2026 (revision 2: zero-cost requirement; Phase 3b)._
 
 ## Next recommended step
 
-Review and merge 3b. Then 3c: evaluate the shortlisted models on Workers AI with the owner's free account (`npm run worker:dev:ai`), and choose the default model.
+Review and merge 3c. Next: Phase 4, the read-only assistant on the demo data.

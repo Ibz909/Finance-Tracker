@@ -42,10 +42,7 @@ describe('Workers AI provider', () => {
       messages: request.messages,
       max_completion_tokens: 300,
       reasoning_effort: 'low',
-      response_format: {
-        type: 'json_schema',
-        json_schema: { name: 'parse_transaction', schema: { type: 'object' } },
-      },
+      response_format: { type: 'json_schema', json_schema: { type: 'object' } },
     });
   });
 

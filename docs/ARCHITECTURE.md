@@ -117,7 +117,7 @@ Rates are in neurons per million tokens. The free allocation is 10,000 neurons a
 
 Sources: [Workers AI pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/), [model catalogue](https://developers.cloudflare.com/workers-ai/models/), [function calling](https://developers.cloudflare.com/workers-ai/features/function-calling/), [JSON mode](https://developers.cloudflare.com/workers-ai/features/json-mode/).
 
-The plan is to evaluate the top three on about 30 synthetic scenarios (tool choice, figures cited correctly, JSON validity, parsing accuracy, neurons used), then pick one default and one fallback. The likely default is `gpt-oss-20b`.
+**Evaluated in Phase 3c (3 Dec 2026), see [AI_EVALUATION.md](AI_EVALUATION.md):** 32 fictional cases per model through the real task code. Recommended default `gpt-oss-120b` (joint-best parsing, all insights usable), fallback `llama-4-scout-17b-16e-instruct` (about half the neurons, fastest). `gpt-oss-20b` was ruled out: its insights took 23–54 seconds, past the Worker's 20-second timeout. Measured costs were far below the estimates: about 4–22 neurons a call.
 
 ## 7. Abuse prevention and usage limits (all £0)
 

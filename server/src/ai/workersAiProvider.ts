@@ -49,10 +49,9 @@ function buildInputs(model: AiModelId, request: AiRequest): Record<string, unkno
       messages: request.messages,
       max_completion_tokens: request.maxOutputTokens,
       reasoning_effort: 'low',
-      response_format: {
-        type: 'json_schema',
-        json_schema: { name: request.task.replaceAll('-', '_'), schema: request.jsonSchema },
-      },
+      // Workers AI takes the bare schema here, not OpenAI's { name, schema }
+      // wrapper, which it silently ignores (found in the Phase 3c evaluation).
+      response_format: { type: 'json_schema', json_schema: request.jsonSchema },
     };
   }
   return {
