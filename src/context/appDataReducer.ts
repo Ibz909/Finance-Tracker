@@ -65,7 +65,12 @@ export type AppDataAction =
     }
   /** Removes every record flagged isDemo, and nothing else. */
   | { type: 'demoDataCleared' }
-  | { type: 'dataReset' };
+  | { type: 'dataReset' }
+  /**
+   * Replaces everything with restored data (already validated and merged by
+   * the caller), then adds any recurring payments that have fallen due.
+   */
+  | { type: 'dataRestored'; data: AppData; today: IsoDate; now: string };
 
 export function appDataReducer(state: AppData, action: AppDataAction): AppData {
   switch (action.type) {
@@ -243,6 +248,9 @@ export function appDataReducer(state: AppData, action: AppDataAction): AppData {
 
     case 'dataReset':
       return createEmptyAppData();
+
+    case 'dataRestored':
+      return catchUp(action.data, action);
   }
 }
 

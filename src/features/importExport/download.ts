@@ -6,7 +6,9 @@ import type { IsoDate } from '../../utils/dates';
  * is UTF-8, so "£", "&" and accented letters display correctly.
  */
 export function downloadTextFile(fileName: string, text: string, type = 'text/csv'): void {
-  const blob = new Blob(['﻿', text], { type: `${type};charset=utf-8` });
+  // The byte-order mark is for spreadsheets; JSON is read by PencePlot itself.
+  const parts = type === 'text/csv' ? ['﻿', text] : [text];
+  const blob = new Blob(parts, { type: `${type};charset=utf-8` });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
