@@ -3,11 +3,14 @@ import { useMemo } from 'react';
 import { Button } from '../../components/ui/Button';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { useAppData, useClock } from '../../hooks/useAppData';
+import { useDemoAi } from '../../hooks/useAiClient';
 import { useDemoModeActions } from '../../hooks/useDemoModeActions';
 import { useReportingMonth } from '../../hooks/useReportingMonth';
 import { useTransactionDialog } from '../../hooks/useTransactionDialog';
-import { todayIsoDate } from '../../utils/dates';
+import { DEMO_MONTHS } from '../../shared/demo/demoData';
+import { shiftMonth, todayIsoDate } from '../../utils/dates';
 import { CashFlowPanel } from './CashFlowPanel';
+import { MonthInBrief } from './MonthInBrief';
 import { MonthlyBudgetPanel } from './MonthlyBudgetPanel';
 import { OverviewSummary } from './OverviewSummary';
 import { RecentTransactions } from './RecentTransactions';
@@ -21,6 +24,10 @@ export function DashboardPage() {
   const { month, currentMonth } = useReportingMonth();
   const { openAddTransaction } = useTransactionDialog();
   const { demoOn, turnOnDemo } = useDemoModeActions();
+  const demoAi = useDemoAi();
+  // The server's demo covers the last DEMO_MONTHS months, ending this one.
+  const inDemoRange =
+    month <= currentMonth && month >= shiftMonth(currentMonth, -(DEMO_MONTHS - 1));
 
   // Derived, never stored: recalculated only when the data or month changes.
   const summary = useMemo(() => summariseMonth(transactions, month), [transactions, month]);
@@ -65,6 +72,7 @@ export function DashboardPage() {
   return (
     <div className="space-y-8">
       <OverviewSummary summary={summary} month={month} isCurrentMonth={month === currentMonth} />
+      {demoAi && inDemoRange && <MonthInBrief client={demoAi} month={month} today={today} />}
       <div className="grid gap-x-8 gap-y-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-start">
         <MonthlyBudgetPanel budgets={budgets} transactions={transactions} month={month} />
         <RecentTransactions transactions={recent} month={month} />

@@ -1,10 +1,10 @@
 # PencePlot: project progress
 
-_Updated 3 Dec 2026 (revision 2: zero-cost requirement; Phase 3a)._
+_Updated 3 Dec 2026 (revision 2: zero-cost requirement; Phase 3b)._
 
 ## Current phase
 
-**Phase 3a: AI on the server, with a mock (local only).** Built, in review. Phase 2 was merged on 3 Dec 2026 (PR #44) and Phase 3's plan approved the same day.
+**Phase 3b: the demo AI features in the app.** Built, in review. 3a was merged on 3 Dec 2026 (PR #45).
 
 ## Completed
 
@@ -87,7 +87,7 @@ _Updated 3 Dec 2026 (revision 2: zero-cost requirement; Phase 3a)._
 
 ## Phase 3 progress
 
-- **3a, AI on the server (built, in review). No new packages, no account, nothing deployed.**
+- **3a, AI on the server (merged, PR #45). No new packages, no account, nothing deployed.**
   - **Local categorisation rules** in `src/shared/categorisation`: whole-word rules for common UK merchants and words (merchant checked first). They answer without AI whenever they match.
   - **Provider layer** in `server/src/ai`: an `AiProvider` interface; a Workers AI adapter (no API key; a 20-second timeout; reads both reply formats; maps the free-allowance error to `quota`); a mock; and the model shortlist (gpt-oss-20b by default, then gpt-oss-120b, Llama 4 Scout and Mistral Small 3.1, chosen by `AI_MODEL`).
   - **Routes**, all on the server's fictional demo data or text the visitor types:
@@ -98,6 +98,18 @@ _Updated 3 Dec 2026 (revision 2: zero-cost requirement; Phase 3a)._
   - **Running it:** `npm run worker:dev` uses the mock and never contacts Cloudflare. `npm run worker:dev:ai` is the opt-in for real models (owner's free account and `wrangler login`; Phase 3c). CI and tests never call Cloudflare.
   - Worker bundle: 196 KB gzipped (3 MB Free limit). 987 tests in 86 files.
   - Not yet built: the frontend (3b), real-model evaluation (3c), the KV daily budget guard (needs deployment).
+
+- **3b, the app side (built, in review). No new packages, still no account or deployment.**
+  - **Demo mode only, and only when an API is configured:**
+    - Overview: "<Month> in brief", up to three sentences written on request, labelled "AI-generated from fictional data. Not financial advice." (or "Calculated…" with the reason AI wasn't used), and "Based on the original demo data, not changes you've made." Answers are kept in memory per month, so revisiting costs no allowance.
+    - Add transaction: "Describe it". A sentence fills the form's type, amount, category, description, merchant and date; Enter fills rather than saves; the usual checks run when it is added. The field warns against real personal details.
+  - **Both modes, in the browser:** when no category is chosen, the form suggests one from the local rules ("Suggested: Food & Groceries", one click to use). Nothing is sent anywhere.
+  - **Where the API is:** `VITE_API_BASE_URL` if set (public, never secret), else `http://localhost:8787` in development. The live site sets neither, so it has no AI features and works exactly as before.
+  - **Content Security Policy** on production builds (a meta tag, since GitHub Pages can't set headers): `default-src 'self'`, the theme script by hash, `connect-src` limited to the site and the API. Checked on every page of a production build: no violations, charts and tooltips work.
+  - **About:** "Your own data never leaves this browser: no account and no tracking." Builds with an API add what demo-mode AI sends, and where.
+  - Shared response formats in `src/shared/api`; the Worker's tests check its replies against them.
+  - Fixed during testing: a draft for income lost its category, because the income categories weren't rendered yet when it was set.
+  - 1,027 tests in 91 files.
 
 ## Decisions pending
 
@@ -121,4 +133,4 @@ _Updated 3 Dec 2026 (revision 2: zero-cost requirement; Phase 3a)._
 
 ## Next recommended step
 
-Review and merge 3a, then 3b: the demo-mode frontend for insights and natural-language entry (with a CSP and About wording), still against the mock. Then 3c: evaluate the shortlisted models on Workers AI with the owner's free account.
+Review and merge 3b. Then 3c: evaluate the shortlisted models on Workers AI with the owner's free account (`npm run worker:dev:ai`), and choose the default model.

@@ -1,0 +1,135 @@
+import type { z } from 'zod';
+import type { DemoInsights, ParsedTransaction } from '../../shared/api/contracts';
+import {
+  ApiErrorSchema,
+  DemoInsightsSchema,
+  ParsedTransactionSchema,
+} from '../../shared/api/contracts';
+import type { MonthKey } from '../../utils/dates';
+
+/** What went wrong, in terms the interface can explain. */
+export type AiErrorKind =
+  | 'offline'
+  | 'timeout'
+  | 'rate-limited'
+  | 'quota'
+  | 'unavailable'
+  | 'rejected'
+  | 'invalid-response';
+
+const MESSAGES: Record<AiErrorKind, string> = {
+  offline: 'The demo AI server isn’t reachable right now. Please try again later.',
+  timeout: 'The AI took too long to answer. Please try again.',
+  'rate-limited': 'Too many AI requests. Please wait a minute and try again.',
+  quota: 'Today’s free demo AI allowance has been used. It resets at 00:00 UTC.',
+  unavailable: 'The AI couldn’t answer this time. Please try again.',
+  rejected: 'The server couldn’t accept that. Please check what you typed.',
+  'invalid-response': 'The server sent a reply the app couldn’t read.',
+};
+
+export class AiRequestError extends Error {
+  readonly kind: AiErrorKind;
+  constructor(kind: AiErrorKind, message: string = MESSAGES[kind]) {
+    super(message);
+    this.name = 'AiRequestError';
+    this.kind = kind;
+  }
+}
+
+export interface AiClient {
+  insights(month: MonthKey, signal?: AbortSignal): Promise<DemoInsights>;
+  parseTransaction(text: string, signal?: AbortSignal): Promise<ParsedTransaction>;
+}
+
+interface Options {
+  /** The API Worker's origin, e.g. http://localhost:8787. */
+  baseUrl: string;
+  fetch?: typeof fetch;
+  timeoutMs?: number;
+}
+
+const DEFAULT_TIMEOUT_MS = 25_000;
+
+/**
+ * Talks to the API Worker's demo AI routes. Every response is checked
+ * against the shared contract; anything else is an error, never shown.
+ * Only demo-mode text and month keys are ever sent.
+ */
+export function createAiClient({
+  baseUrl,
+  fetch: fetchFn = (...args) => globalThis.fetch(...args),
+  timeoutMs = DEFAULT_TIMEOUT_MS,
+}: Options): AiClient {
+  const root = `${baseUrl.replace(/\/+$/, '')}/api/v1/ai`;
+
+  async function request<T>(
+    path: string,
+    schema: z.ZodType<T>,
+    body: unknown,
+    signal: AbortSignal | undefined,
+  ): Promise<T> {
+    const timeout = AbortSignal.timeout(timeoutMs);
+    const combined = signal ? AbortSignal.any([signal, timeout]) : timeout;
+    let response: Response;
+    try {
+      response = await fetchFn(`${root}${path}`, {
+        method: body === undefined ? 'GET' : 'POST',
+        signal: combined,
+        // Nothing to send but the request itself: no cookies or credentials.
+        credentials: 'omit',
+        headers: {
+          Accept: 'application/json',
+          ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+        },
+        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+      });
+    } catch (error) {
+      if (signal?.aborted) throw error;
+      throw new AiRequestError(timeout.aborted ? 'timeout' : 'offline');
+    }
+
+    const payload: unknown = await response.json().catch(() => undefined);
+    if (response.ok) {
+      const parsed = schema.safeParse(payload);
+      if (!parsed.success) throw new AiRequestError('invalid-response');
+      return parsed.data;
+    }
+    throw errorFrom(response.status, payload);
+  }
+
+  return {
+    insights: (month, signal) =>
+      request(
+        `/insights?month=${encodeURIComponent(month)}`,
+        DemoInsightsSchema,
+        undefined,
+        signal,
+      ),
+    parseTransaction: (text, signal) =>
+      request('/parse-transaction', ParsedTransactionSchema, { text }, signal),
+  };
+}
+
+function errorFrom(status: number, body: unknown): AiRequestError {
+  const error = ApiErrorSchema.safeParse(body);
+  const reason = error.success ? error.data.error.reason : undefined;
+  if (status === 429) return new AiRequestError('rate-limited');
+  if (status === 503) {
+    if (reason === 'quota') return new AiRequestError('quota');
+    if (reason === 'timeout') return new AiRequestError('timeout');
+    return new AiRequestError('unavailable');
+  }
+  if (status >= 400 && status < 500) return new AiRequestError('rejected');
+  return new AiRequestError('unavailable');
+}
+
+/**
+ * Where the API Worker is: VITE_API_BASE_URL when a build sets it (a public
+ * address, never a secret), otherwise the local Worker during development.
+ * A production build without it has no AI features.
+ */
+export function apiBaseUrl(env: { DEV: boolean; VITE_API_BASE_URL?: string }): string | null {
+  const configured = env.VITE_API_BASE_URL?.trim();
+  if (configured) return configured;
+  return env.DEV ? 'http://localhost:8787' : null;
+}

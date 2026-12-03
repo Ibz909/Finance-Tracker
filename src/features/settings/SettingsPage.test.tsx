@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { createEmptyAppData } from '../../models/appData';
 import { createMemoryRepository } from '../../services/storage/memoryRepository';
 import { expectNoAccessibilityViolations } from '../../test/axe';
+import { fakeAiClient } from '../../test/fakeAiClient';
 import { makeBudget, makeGoal, makeSchedule, makeTransaction } from '../../test/fixtures';
 import { renderRoute } from '../../test/renderRoute';
 
@@ -70,6 +71,23 @@ describe('Settings page', () => {
     expect(link).toHaveAccessibleName(/opens in a new tab\)$/);
     expect(link).toHaveAttribute('target', '_blank');
     expect(link).toHaveAttribute('href', 'https://github.com/Ibz909/PencePlot');
+  });
+
+  it('says your own data stays in the browser, and mentions the demo AI server only when there is one', () => {
+    const { unmount } = renderRoute('/settings');
+    const about = section('About');
+    expect(
+      about.getByText('Your own data never leaves this browser: no account and no tracking.'),
+    ).toBeVisible();
+    expect(about.queryByText(/Cloudflare Workers AI/)).not.toBeInTheDocument();
+    unmount();
+
+    renderRoute('/settings', { aiClient: fakeAiClient() });
+    expect(
+      section('About').getByText(
+        /no account and no tracking\. In demo mode, AI features send what you type, and requests about the fictional data, to PencePlot’s server and Cloudflare Workers AI\./,
+      ),
+    ).toBeVisible();
   });
 
   it('has no accessibility violations', async () => {

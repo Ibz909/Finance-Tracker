@@ -1,7 +1,9 @@
 import { readFileSync } from 'node:fs';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
+import { loadEnv } from 'vite';
 import { defineConfig } from 'vitest/config';
+import { apiOriginFrom, cspPlugin } from './build/csp';
 
 /**
  * The path the app is served from. "/" by default; the GitHub Pages deploy
@@ -20,10 +22,15 @@ const { version } = JSON.parse(
   version: string;
 };
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   base,
   define: { __APP_VERSION__: JSON.stringify(version) },
-  plugins: [react(), tailwindcss()],
+  plugins: [
+    react(),
+    tailwindcss(),
+    // Public, optional: the API Worker's address, also allowed by the CSP.
+    cspPlugin(apiOriginFrom(loadEnv(mode, process.cwd(), 'VITE_').VITE_API_BASE_URL)),
+  ],
   test: {
     restoreMocks: true,
     // UK time, matching the app's users: GMT in winter, BST (UTC+1) in
@@ -54,6 +61,11 @@ export default defineConfig({
           env: { TZ: 'UTC' },
         },
       },
+      {
+        extends: true,
+        // Build tooling, such as the Content Security Policy plugin.
+        test: { name: 'build', include: ['build/**/*.test.ts'], environment: 'node' },
+      },
     ],
   },
-});
+}));

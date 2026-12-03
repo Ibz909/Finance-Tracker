@@ -1,0 +1,125 @@
+import { describe, expect, it, vi } from 'vitest';
+import { AiRequestError, apiBaseUrl, createAiClient } from './aiClient';
+
+const INSIGHTS = {
+  dataset: 'synthetic-demo',
+  month: '2026-11',
+  source: 'ai',
+  model: 'mock',
+  sentences: ['In November 2026 the demo shows £2,700.00 coming in.'],
+  notice: 'AI-generated from fictional data. Not financial advice.',
+  fallbackReason: null,
+};
+
+const json = (status: number, body: unknown) =>
+  Promise.resolve(new Response(JSON.stringify(body), { status }));
+
+function clientReturning(response: () => Promise<Response>) {
+  const fetch = vi.fn<typeof globalThis.fetch>(response);
+  return { fetch, client: createAiClient({ baseUrl: 'http://api.test/', fetch }) };
+}
+
+async function kindOf(promise: Promise<unknown>) {
+  try {
+    await promise;
+    return 'resolved';
+  } catch (error) {
+    return error instanceof AiRequestError ? error.kind : 'other';
+  }
+}
+
+describe('AI client', () => {
+  it('asks for a month without credentials and returns the checked answer', async () => {
+    const { client, fetch } = clientReturning(() => json(200, INSIGHTS));
+    await expect(client.insights('2026-11')).resolves.toEqual(INSIGHTS);
+
+    const [url, init] = fetch.mock.calls[0] ?? [];
+    expect(url).toBe('http://api.test/api/v1/ai/insights?month=2026-11');
+    expect(init).toMatchObject({ method: 'GET', credentials: 'omit' });
+  });
+
+  it('posts the text as JSON', async () => {
+    const { client, fetch } = clientReturning(() =>
+      json(200, { understood: false, draft: null, categorySource: null, model: 'm', notice: 'n' }),
+    );
+    await client.parseTransaction('coffee £3');
+    expect(fetch.mock.calls[0]?.[1]).toMatchObject({
+      method: 'POST',
+      body: JSON.stringify({ text: 'coffee £3' }),
+    });
+  });
+
+  it('refuses a reply that doesn’t match the contract', async () => {
+    const { client } = clientReturning(() => json(200, { ...INSIGHTS, sentences: [] }));
+    expect(await kindOf(client.insights('2026-11'))).toBe('invalid-response');
+  });
+
+  it.each([
+    [429, {}, 'rate-limited'],
+    [
+      503,
+      { error: { code: 'AI_UNAVAILABLE', message: 'm', requestId: 'r', reason: 'quota' } },
+      'quota',
+    ],
+    [
+      503,
+      { error: { code: 'AI_UNAVAILABLE', message: 'm', requestId: 'r', reason: 'timeout' } },
+      'timeout',
+    ],
+    [
+      503,
+      { error: { code: 'AI_UNAVAILABLE', message: 'm', requestId: 'r', reason: 'invalid-output' } },
+      'unavailable',
+    ],
+    [400, { error: { code: 'VALIDATION_FAILED', message: 'm', requestId: 'r' } }, 'rejected'],
+    [500, 'not json', 'unavailable'],
+  ])('explains a %i response', async (status, body, kind) => {
+    const { client } = clientReturning(() => json(status, body));
+    expect(await kindOf(client.parseTransaction('x'))).toBe(kind);
+  });
+
+  it('reports an unreachable server', async () => {
+    const { client } = clientReturning(() => Promise.reject(new TypeError('Failed to fetch')));
+    const error = await client.insights('2026-11').catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(AiRequestError);
+    expect((error as AiRequestError).message).toBe(
+      'The demo AI server isn’t reachable right now. Please try again later.',
+    );
+  });
+
+  it('gives up after the timeout', async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>(
+      (_url, init) =>
+        new Promise((_resolve, reject) => {
+          init?.signal?.addEventListener('abort', () => {
+            reject(new DOMException('aborted', 'AbortError'));
+          });
+        }),
+    );
+    const client = createAiClient({ baseUrl: 'http://api.test', fetch, timeoutMs: 10 });
+    expect(await kindOf(client.insights('2026-11'))).toBe('timeout');
+  });
+
+  it('passes a caller’s cancellation through rather than reporting it', async () => {
+    const controller = new AbortController();
+    const fetch = vi.fn<typeof globalThis.fetch>(() => {
+      controller.abort();
+      return Promise.reject(new DOMException('aborted', 'AbortError'));
+    });
+    const client = createAiClient({ baseUrl: 'http://api.test', fetch });
+    await expect(client.insights('2026-11', controller.signal)).rejects.toBeInstanceOf(
+      DOMException,
+    );
+  });
+});
+
+describe('apiBaseUrl', () => {
+  it('uses the configured address, else the local Worker in development, else none', () => {
+    expect(apiBaseUrl({ DEV: false, VITE_API_BASE_URL: 'https://api.example.dev' })).toBe(
+      'https://api.example.dev',
+    );
+    expect(apiBaseUrl({ DEV: true })).toBe('http://localhost:8787');
+    expect(apiBaseUrl({ DEV: false })).toBeNull();
+    expect(apiBaseUrl({ DEV: false, VITE_API_BASE_URL: '  ' })).toBeNull();
+  });
+});
