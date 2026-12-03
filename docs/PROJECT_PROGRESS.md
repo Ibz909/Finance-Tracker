@@ -1,10 +1,10 @@
 # PencePlot: project progress
 
-_Updated 3 Dec 2026 (revision 2: zero-cost requirement)._
+_Updated 3 Dec 2026 (revision 2: zero-cost requirement; Phase 3a)._
 
 ## Current phase
 
-**Phase 2: the API Worker foundation (local only).** Built, in review. Phase 1 was approved as complete by the owner on 3 Dec 2026.
+**Phase 3a: AI on the server, with a mock (local only).** Built, in review. Phase 2 was merged on 3 Dec 2026 (PR #44) and Phase 3's plan approved the same day.
 
 ## Completed
 
@@ -75,7 +75,7 @@ _Updated 3 Dec 2026 (revision 2: zero-cost requirement)._
 
 ## Phase 2 progress
 
-- **Worker foundation (built, in review):**
+- **Worker foundation (merged, PR #44):**
   - Approved packages (3 Dec 2026): `hono` 4.13.23, `@hono/zod-openapi` 1.6.3, `wrangler` 4.170.0 and `@cloudflare/workers-types` 5.20261201.1, all in the root package (one copy of Zod shared by the app and the Worker).
   - A Hono Worker in `server/`, run locally with `npm run worker:dev`. Routes: `GET /api/v1/health`, `GET /api/v1/demo/summary` (synthetic demo data through the shared engine), `GET /api/v1/openapi.json`.
   - Every request: a fresh request ID, one error envelope, validated config, strict security headers and `no-store`, CORS for the Pages site and localhost only (not access control), an 8 KB body limit, and 60 requests a minute per client.
@@ -85,10 +85,25 @@ _Updated 3 Dec 2026 (revision 2: zero-cost requirement)._
   - A boundary test keeps Hono and `server/` out of the browser app, and limits the Worker to shared code, models and utilities.
   - `npm audit`: 0 issues in shipped dependencies. Development-only: the existing `cross-spawn` advisory (ESLint), plus `ws` 8.21.0 pinned by Wrangler's local simulator (memory exhaustion via pong replies; local development only).
 
+## Phase 3 progress
+
+- **3a, AI on the server (built, in review). No new packages, no account, nothing deployed.**
+  - **Local categorisation rules** in `src/shared/categorisation`: whole-word rules for common UK merchants and words (merchant checked first). They answer without AI whenever they match.
+  - **Provider layer** in `server/src/ai`: an `AiProvider` interface; a Workers AI adapter (no API key; a 20-second timeout; reads both reply formats; maps the free-allowance error to `quota`); a mock; and the model shortlist (gpt-oss-20b by default, then gpt-oss-120b, Llama 4 Scout and Mistral Small 3.1, chosen by `AI_MODEL`).
+  - **Routes**, all on the server's fictional demo data or text the visitor types:
+    - `GET /api/v1/ai/insights?month=`: up to three sentences about a demo month, written only from figures the engine calculated. If the AI fails, reads as advice, or mentions a figure it wasn't given, the calculated summary is returned instead, labelled as such.
+    - `POST /api/v1/ai/parse-transaction`: a sentence (≤ 300 characters) becomes a draft for the visitor to check. Nothing is saved. Amounts go through the app's own parser, dates must be within the past 12 months, and the category must suit the type; a local rule replaces the model's category when one matches.
+    - `POST /api/v1/ai/categorise`: rules first; the model only when none match, limited to categories of that type.
+  - **Guardrails:** rules and user text in separate messages, user text JSON-quoted and labelled as data; every reply schema-checked; failures are `503 AI_UNAVAILABLE` with a reason (`not-configured`, `timeout`, `quota`, `invalid-output`, `error`); a separate limit of 10 AI requests a minute per client; logs record the task, model, outcome, tokens and latency, never text.
+  - **Running it:** `npm run worker:dev` uses the mock and never contacts Cloudflare. `npm run worker:dev:ai` is the opt-in for real models (owner's free account and `wrangler login`; Phase 3c). CI and tests never call Cloudflare.
+  - Worker bundle: 196 KB gzipped (3 MB Free limit). 987 tests in 86 files.
+  - Not yet built: the frontend (3b), real-model evaluation (3c), the KV daily budget guard (needs deployment).
+
 ## Decisions pending
 
 - Whether to override Wrangler's local `ws` version to a patched 8.x (development only).
 - Confirm at deployment whether the Workers Rate Limiting binding is free on the Free plan (the docs don't say).
+- When to create the free Cloudflare account (no payment method) for the 3c model evaluation. The owner runs `npx wrangler login`.
 
 ## Known issues
 
@@ -106,4 +121,4 @@ _Updated 3 Dec 2026 (revision 2: zero-cost requirement)._
 
 ## Next recommended step
 
-Phase 3 (after Phase 2 is approved): the AI provider interface with a mock, model evaluation on Workers AI, demo insights and natural-language entry, on synthetic data only.
+Review and merge 3a, then 3b: the demo-mode frontend for insights and natural-language entry (with a CSP and About wording), still against the mock. Then 3c: evaluate the shortlisted models on Workers AI with the owner's free account.

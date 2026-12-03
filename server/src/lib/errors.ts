@@ -9,6 +9,7 @@ export type ErrorCode =
   | 'PAYLOAD_TOO_LARGE'
   | 'RATE_LIMITED'
   | 'CONFIG_INVALID'
+  | 'AI_UNAVAILABLE'
   | 'INTERNAL';
 
 /** Every error response has this shape. */
@@ -19,6 +20,8 @@ export interface ErrorBody {
     requestId: string;
     /** Field-level problems, for validation errors only. */
     details?: { path: string; message: string }[];
+    /** Why the AI couldn't answer, for AI_UNAVAILABLE only. */
+    reason?: string;
   };
 }
 
@@ -30,6 +33,7 @@ export class ApiError extends Error {
     message: string,
     readonly details?: ErrorBody['error']['details'],
     readonly headers?: Record<string, string>,
+    readonly reason?: string,
   ) {
     super(message);
     this.name = 'ApiError';
@@ -41,6 +45,15 @@ export function errorBody(
   message: string,
   requestId: string,
   details?: ErrorBody['error']['details'],
+  reason?: string,
 ): ErrorBody {
-  return { error: { code, message, requestId, ...(details ? { details } : {}) } };
+  return {
+    error: {
+      code,
+      message,
+      requestId,
+      ...(details ? { details } : {}),
+      ...(reason ? { reason } : {}),
+    },
+  };
 }

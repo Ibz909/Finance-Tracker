@@ -12,6 +12,19 @@ export interface RequestLog {
   durationMs: number;
   /** Set for unexpected errors: the error's name, never its message or stack. */
   error?: string;
+  /** Set by AI routes: what was used and how it went. Never prompts or replies. */
+  ai?: AiLog;
+}
+
+export interface AiLog {
+  task: string;
+  /** "rule" when a local rule answered and no model was called. */
+  model: string;
+  outcome: 'ok' | 'fallback' | 'unavailable' | 'not-understood';
+  reason?: string;
+  inputTokens?: number;
+  outputTokens?: number;
+  latencyMs?: number;
 }
 
 export type Logger = (entry: RequestLog) => void;

@@ -1,5 +1,7 @@
-// The PencePlot API Worker. Phase 2: local development only (`npm run worker:dev`).
-// No bindings, accounts, secrets or paid features. Deploying is a later,
+// The PencePlot API Worker. Local development only (`npm run worker:dev`).
+// The default setup has no bindings, accounts, secrets or paid features: AI
+// requests use a mock. `npm run worker:dev:ai` (the "ai" environment below)
+// is the only setup that reaches Cloudflare. Deploying is a later,
 // separately approved step, on the Workers Free plan with no payment method.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
@@ -15,5 +17,18 @@
     // Comma-separated. CORS only controls which web pages may read responses
     // in a browser; it is not authentication or access control.
     "ALLOWED_ORIGINS": "https://ibz909.github.io,http://localhost:5173",
+  },
+  "env": {
+    // Opt-in: real Workers AI models while developing. Needs a free Cloudflare
+    // account and `npx wrangler login` (done by the owner, never in CI or
+    // tests). On the Free plan, calls past 10,000 neurons a day fail; nothing
+    // is billed. Bindings and vars are not inherited, so they are repeated.
+    "ai": {
+      "vars": {
+        "ENVIRONMENT": "development",
+        "ALLOWED_ORIGINS": "https://ibz909.github.io,http://localhost:5173",
+      },
+      "ai": { "binding": "AI", "remote": true },
+    },
   },
 }

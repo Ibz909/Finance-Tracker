@@ -12,6 +12,7 @@ import { createMemoryRateLimiter } from './lib/memoryRateLimiter';
 import { config } from './middleware/config';
 import { RATE_LIMIT_WINDOW_SECONDS, rateLimit } from './middleware/rateLimit';
 import { requestContext } from './middleware/requestContext';
+import { aiRoutes } from './routes/v1/ai';
 import { demoSummaryRoutes } from './routes/v1/demoSummary';
 import { healthRoutes } from './routes/v1/health';
 
@@ -20,12 +21,17 @@ export const API_PREFIX = '/api/v1';
 export const MAX_BODY_BYTES = 8 * 1024;
 /** Requests per client per minute, across all routes. */
 export const RATE_LIMIT_PER_MINUTE = 60;
+/** AI requests per client per minute, on top of the general limit. */
+export const AI_RATE_LIMIT_PER_MINUTE = 10;
 
 /** Every route and the methods it accepts, for 405 responses. */
 const ALLOWED_METHODS: Readonly<Record<string, string>> = {
   [`${API_PREFIX}/health`]: 'GET',
   [`${API_PREFIX}/demo/summary`]: 'GET',
   [`${API_PREFIX}/openapi.json`]: 'GET',
+  [`${API_PREFIX}/ai/insights`]: 'GET',
+  [`${API_PREFIX}/ai/parse-transaction`]: 'POST',
+  [`${API_PREFIX}/ai/categorise`]: 'POST',
 };
 
 export function createApp({
@@ -35,6 +41,11 @@ export function createApp({
     limit: RATE_LIMIT_PER_MINUTE,
     windowMs: RATE_LIMIT_WINDOW_SECONDS * 1000,
   }),
+  aiRateLimiter = createMemoryRateLimiter({
+    limit: AI_RATE_LIMIT_PER_MINUTE,
+    windowMs: RATE_LIMIT_WINDOW_SECONDS * 1000,
+  }),
+  aiProvider,
 }: AppOptions = {}) {
   const app = new OpenAPIHono<AppEnv>({
     // Invalid input gets the same envelope as every other error.
@@ -92,7 +103,17 @@ export function createApp({
     }),
   );
 
+  app.use(
+    `${API_PREFIX}/ai/*`,
+    rateLimit(
+      aiRateLimiter,
+      'AI_RATE_LIMITER',
+      'Too many AI requests. Please wait a minute and try again.',
+    ),
+  );
+
   app.route(API_PREFIX, healthRoutes(now));
+  app.route(API_PREFIX, aiRoutes(now, aiProvider));
   app.route(API_PREFIX, demoSummaryRoutes(now));
   app.doc31(`${API_PREFIX}/openapi.json`, {
     openapi: '3.1.0',
@@ -100,7 +121,7 @@ export function createApp({
       title: 'PencePlot API',
       version,
       description:
-        'Backend for the PencePlot demo. It works only with synthetic data and never receives personal financial records. All amounts are integer pence (GBP).',
+        'Backend for the PencePlot demo. It works only with synthetic data and is not for personal financial records. AI output is checked before use and is never financial advice. All amounts are integer pence (GBP).',
     },
     servers: [{ url: 'http://localhost:8787', description: 'Local development' }],
   });
@@ -124,7 +145,10 @@ export function createApp({
     const requestId = c.var.requestId;
     if (error instanceof ApiError) {
       for (const [name, value] of Object.entries(error.headers ?? {})) c.header(name, value);
-      return c.json(errorBody(error.code, error.message, requestId, error.details), error.status);
+      return c.json(
+        errorBody(error.code, error.message, requestId, error.details, error.reason),
+        error.status,
+      );
     }
     if (error instanceof HTTPException && error.status < 500) {
       return c.json(errorBody('BAD_REQUEST', 'The request could not be read.', requestId), 400);
