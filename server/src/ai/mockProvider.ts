@@ -1,3 +1,4 @@
+import type { LookupResult } from '../../../src/shared/api/contracts';
 import type { AiProvider, AiReply, AiRequest } from './provider';
 import type { InsightFacts } from './tasks/insights';
 import { fallbackSentences } from './tasks/insights';
@@ -36,7 +37,47 @@ function defaultReply(request: AiRequest): string {
       const { type } = request.input as { type: 'expense' | 'income' };
       return JSON.stringify({ categoryId: type === 'income' ? 'other_income' : 'other_expense' });
     }
+    case 'ask-plan':
+      return JSON.stringify(mockPlan(request.input as { question: string; latest: string }));
+    case 'ask-answer':
+      return JSON.stringify(mockAnswer(request.input as { lookups: LookupResult[] }));
   }
+}
+
+/** Picks one lookup from keywords in the question. */
+function mockPlan({ question, latest }: { question: string; latest: string }) {
+  const q = question.toLowerCase();
+  const tool = q.includes('budget')
+    ? 'budgetStatus'
+    : /recurring|subscription|bill|direct debit/.test(q)
+      ? 'recurringPayments'
+      : /goal|saving/.test(q)
+        ? 'savingsGoals'
+        : /compare|last month|previous|than/.test(q)
+          ? 'compareMonths'
+          : /categor|most|biggest/.test(q)
+            ? 'spendingByCategory'
+            : /transaction|find|show|list/.test(q)
+              ? 'findTransactions'
+              : /spend|income|earn|month/.test(q)
+                ? 'monthSummary'
+                : null;
+  if (tool === null) return { action: 'refuse', reason: 'off-topic' };
+  return {
+    action: 'lookup',
+    calls: [{ tool, month: tool === 'findTransactions' ? null : latest }],
+  };
+}
+
+/** Repeats the first rows of the first result, word for word, so it is always grounded. */
+function mockAnswer({ lookups }: { lookups: LookupResult[] }) {
+  const [first] = lookups;
+  const rows = first?.rows.slice(0, 3) ?? [];
+  return {
+    sentences: rows.length
+      ? rows.map((r) => `${r.label}: ${r.value}.`)
+      : ['The results did not include any figures.'],
+  };
 }
 
 /** A rough, rule-based reading of the sentence: enough to exercise the flow. */

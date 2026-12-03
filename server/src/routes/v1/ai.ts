@@ -1,9 +1,16 @@
 import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
 import type { Context } from 'hono';
+import {
+  ASK_HISTORY_ANSWER_MAX_LENGTH,
+  ASK_HISTORY_MAX_TURNS,
+  ASK_QUESTION_MAX_LENGTH,
+} from '../../../../src/shared/api/contracts';
 import { CATEGORY_DEFINITIONS, getCategoryDefinition } from '../../../../src/shared/categories';
 import { generateDemoData } from '../../../../src/shared/demo/demoData';
 import { DESCRIPTION_MAX_LENGTH, MERCHANT_MAX_LENGTH } from '../../../../src/models/transaction';
 import { todayIsoDate } from '../../../../src/utils/dates';
+import { ask } from '../../ai/assistant/ask';
+import { lookupContext } from '../../ai/assistant/lookups';
 import type { AiProvider } from '../../ai/provider';
 import { AiUnavailableError } from '../../ai/provider';
 import { handleAiFailure, recordAi, selectProvider } from '../../ai/select';
@@ -131,6 +138,62 @@ const categoriseRoute = createRoute({
   },
 });
 
+const TurnSchema = z.object({
+  question: z.string().trim().min(1).max(ASK_QUESTION_MAX_LENGTH),
+  answer: z.string().trim().min(1).max(ASK_HISTORY_ANSWER_MAX_LENGTH),
+});
+
+const AskBodySchema = z
+  .object({
+    question: z.string().trim().min(1).max(ASK_QUESTION_MAX_LENGTH),
+    history: z.array(TurnSchema).max(ASK_HISTORY_MAX_TURNS).optional(),
+  })
+  .openapi('AskRequest');
+
+const LookupSchema = z
+  .object({
+    tool: z.string(),
+    title: z.string(),
+    rows: z.array(z.object({ label: z.string(), value: z.string() })),
+  })
+  .openapi('LookupResult');
+
+const AskResponseSchema = z
+  .object({
+    dataset: z.literal('synthetic-demo'),
+    kind: z.enum(['answer', 'refusal', 'clarification']),
+    source: z.enum(['ai', 'fallback', 'rule']),
+    model: z.string().nullable(),
+    sentences: z.array(z.string()),
+    lookups: z.array(LookupSchema),
+    notice: z.string(),
+    fallbackReason: z.string().nullable(),
+  })
+  .openapi('AskAnswer');
+
+const askRoute = createRoute({
+  method: 'post',
+  path: '/ai/ask',
+  summary: 'Ask about the demo data',
+  description: `Answers a question (up to ${String(ASK_QUESTION_MAX_LENGTH)} characters) about the server’s synthetic demo. The model chooses up to three read-only lookups from a fixed list; the app runs them and returns their results, and the model describes only those. Advice questions are refused without calling a model. Up to ${String(ASK_HISTORY_MAX_TURNS)} earlier turns may be sent for follow-up questions; nothing is stored.`,
+  request: {
+    body: { content: { 'application/json': { schema: AskBodySchema } }, required: true },
+  },
+  responses: {
+    200: {
+      description: 'An answer, a refusal or a question back',
+      content: { 'application/json': { schema: AskResponseSchema } },
+    },
+    ...errorResponses,
+    ...unavailableResponse,
+  },
+});
+
+function askNotice(source: 'ai' | 'fallback' | 'rule', hasLookups: boolean): string {
+  if (source === 'ai') return `AI-generated from fictional data. ${NOT_ADVICE}`;
+  return hasLookups ? `Calculated from fictional data. ${NOT_ADVICE}` : NOT_ADVICE;
+}
+
 function modelName(c: Context<AppEnv>, provider: AiProvider | null): string {
   if (!provider) return 'none';
   return provider.name === 'workers-ai' ? c.var.config.aiModel : provider.name;
@@ -235,6 +298,49 @@ export function aiRoutes(now: () => Date, injected: AiProvider | null | undefine
         );
       } catch (error) {
         return handleAiFailure(c, error, 'categorise', model, started);
+      }
+    })
+    .openapi(askRoute, async (c) => {
+      const provider = selectProvider(c, injected);
+      const model = modelName(c, provider);
+      const started = Date.now();
+      try {
+        if (!provider) throw new AiUnavailableError('not-configured');
+        const { question, history = [] } = c.req.valid('json');
+        const time = now();
+        const result = await ask(
+          provider,
+          question,
+          history,
+          lookupContext(generateDemoData(time), time),
+        );
+        // Never the question or answer text: only what happened.
+        recordAi(
+          c,
+          {
+            task: 'ask',
+            model: result.reply?.model ?? 'rule',
+            outcome: result.source === 'fallback' ? 'fallback' : 'ok',
+            ...(result.fallbackReason ? { reason: result.fallbackReason } : {}),
+            latencyMs: Date.now() - started,
+          },
+          result.reply,
+        );
+        return c.json(
+          {
+            dataset: 'synthetic-demo' as const,
+            kind: result.kind,
+            source: result.source,
+            model: result.source === 'ai' ? (result.reply?.model ?? null) : null,
+            sentences: result.sentences,
+            lookups: result.lookups,
+            notice: askNotice(result.source, result.lookups.length > 0),
+            fallbackReason: result.fallbackReason ?? null,
+          },
+          200,
+        );
+      } catch (error) {
+        return handleAiFailure(c, error, 'ask', model, started);
       }
     });
 }
