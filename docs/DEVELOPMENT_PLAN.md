@@ -83,6 +83,8 @@ All four have function calling and a 128K context or more, and all are available
 
 That's enough for a recruiter demo, roughly a few dozen interactions a day shared across all visitors. Larger models halve or quarter this.
 
+**Measured in Phase 3c (3 Dec 2026):** the estimates above were far too high. Real calls on `gpt-oss-120b` used about 18 neurons per parse and 22 per insight; on Llama 4 Scout about 10 and 12. Within 9,000 neurons a day that is roughly 400–900 demo interactions. See [AI_EVALUATION.md](AI_EVALUATION.md).
+
 ## 4. Operating costs
 
 | Item           | Service                                                | Cost   |

@@ -23,7 +23,7 @@ export interface Bindings {
   AI_RATE_LIMITER?: RateLimiter;
   /** The Workers AI binding: present only with `npm run worker:dev:ai` (or once deployed). */
   AI?: AiBinding;
-  /** Which shortlisted model to use; defaults to gpt-oss-20b. */
+  /** Which shortlisted model to use; defaults to gpt-oss-120b (see docs/AI_EVALUATION.md). */
   AI_MODEL?: string;
 }
 
