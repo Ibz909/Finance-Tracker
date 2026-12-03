@@ -45,3 +45,8 @@ jobs:
 
       - name: Build
         run: npm run build
+
+      # Bundles the API Worker without deploying it or needing an account,
+      # so bundling errors and the Workers Free size limit are caught here.
+      - name: Bundle the API Worker
+        run: npm run worker:build

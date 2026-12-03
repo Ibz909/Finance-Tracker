@@ -1,0 +1,19 @@
+// The PencePlot API Worker. Phase 2: local development only (`npm run worker:dev`).
+// No bindings, accounts, secrets or paid features. Deploying is a later,
+// separately approved step, on the Workers Free plan with no payment method.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "penceplot-api",
+  "main": "server/src/index.ts",
+  "compatibility_date": "2026-12-01",
+  // Wrangler's anonymous usage telemetry: off.
+  "send_metrics": false,
+  // Not deployed yet, so no public workers.dev address.
+  "workers_dev": false,
+  "vars": {
+    "ENVIRONMENT": "development",
+    // Comma-separated. CORS only controls which web pages may read responses
+    // in a browser; it is not authentication or access control.
+    "ALLOWED_ORIGINS": "https://ibz909.github.io,http://localhost:5173",
+  },
+}

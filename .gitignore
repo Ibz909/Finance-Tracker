@@ -11,6 +11,10 @@ coverage/
 .env
 .env.*
 !.env.example
+# Wrangler's local secrets file and local state
+.dev.vars
+.dev.vars.*
+.wrangler/
 
 # Logs
 npm-debug.log*
